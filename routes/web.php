@@ -4,3 +4,4 @@
 require __DIR__.'/modulo0.php';
 require __DIR__.'/modulo1.php';
 require __DIR__.'/modulo2.php';
+require __DIR__.'/modulo3.php';

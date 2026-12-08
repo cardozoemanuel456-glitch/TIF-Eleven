@@ -52,7 +52,19 @@
                         <a href="{{ route('calendario.index') }}"
                             class="{{ request()->routeIs('calendario.*', 'gestion.eventos.*') ? $activo : $enlace }}">Calendario</a>
                     @endif
-                    {{-- Los demás accesos (alumnos, TIF) se agregan con cada módulo. --}}
+
+                    @can('listarAlumnos', \App\Models\User::class)
+                        @if (Route::has('alumnos.index'))
+                            <a href="{{ route('alumnos.index') }}"
+                                class="{{ request()->routeIs('alumnos.*') ? $activo : $enlace }}">Alumnos</a>
+                        @endif
+                    @endcan
+
+                    @if ($usuarioActual->esAlumno() && Route::has('perfil.edit'))
+                        <a href="{{ route('perfil.edit') }}"
+                            class="{{ request()->routeIs('perfil.*') ? $activo : $enlace }}">Mi perfil</a>
+                    @endif
+                    {{-- Los demás accesos (TIF) se agregan con cada módulo. --}}
                 </div>
             </div>
 
