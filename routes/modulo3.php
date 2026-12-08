@@ -13,10 +13,9 @@ use Illuminate\Support\Facades\Route;
 */
 
 // M3-01 / M3-05 · Registro público, con límite de intentos.
-Route::middleware('guest')->group(function () {
-    Route::get('/registro', [RegistroController::class, 'create'])->name('registro.create');
-    Route::post('/registro', [RegistroController::class, 'store'])->middleware('throttle:5,1')->name('registro.store');
-});
+// Sin middleware "guest": con sesión iniciada, RegistroController avisa en lugar de redirigir en silencio.
+Route::get('/registro', [RegistroController::class, 'create'])->name('registro.create');
+Route::post('/registro', [RegistroController::class, 'store'])->middleware('throttle:5,1')->name('registro.store');
 
 // M3-03 · Verificación de correo. El nombre "verification.verify" lo usa el enlace del correo.
 Route::get('/verificar-email/{id}/{hash}', VerificarEmailController::class)

@@ -12,7 +12,7 @@ class RegistroAlumnoRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true; // formulario público; el middleware "guest" lo limita a quien no inició sesión
+        return true; // formulario público; RegistroController rechaza a quien ya inició sesión
     }
 
     protected function prepareForValidation(): void

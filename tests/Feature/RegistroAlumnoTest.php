@@ -43,7 +43,22 @@ class RegistroAlumnoTest extends TestCase
 
     public function test_un_usuario_con_sesion_no_ve_el_registro(): void
     {
-        $this->actingAs(User::factory()->create())->get('/registro')->assertStatus(302);
+        $usuario = User::factory()->create();
+
+        $this->actingAs($usuario)->get('/registro')
+            ->assertRedirect(route('inicio'))
+            ->assertSessionHas('estado', fn (string $mensaje) => str_contains($mensaje, 'primero cerrá sesión'));
+    }
+
+    public function test_con_sesion_iniciada_no_se_crea_un_alumno(): void
+    {
+        $usuario = User::factory()->create();
+
+        $this->actingAs($usuario)->post('/registro', $this->datos())
+            ->assertRedirect(route('inicio'))
+            ->assertSessionHas('estado');
+
+        $this->assertDatabaseMissing('users', ['email' => 'santiago@example.com']);
     }
 
     public function test_un_registro_valido_crea_un_alumno_pendiente_sin_verificar(): void
