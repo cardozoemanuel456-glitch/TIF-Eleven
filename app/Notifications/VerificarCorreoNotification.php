@@ -2,13 +2,22 @@
 
 namespace App\Notifications;
 
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\URL;
 
-/** M3-03 · Enlace de verificación de correo: firmado, de un solo uso y con vencimiento (24 h). */
-class VerificarCorreoNotification extends Notification
+/**
+ * M3-03 · Enlace de verificación de correo: firmado, de un solo uso y con vencimiento (24 h).
+ * Se envía por la cola para que el registro no espere al servidor de correo.
+ */
+class VerificarCorreoNotification extends Notification implements ShouldQueue
 {
+    use Queueable;
+
+    public int $tries = 3;
+
     /** @return array<int, string> */
     public function via(object $notifiable): array
     {

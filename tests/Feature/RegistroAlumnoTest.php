@@ -8,8 +8,10 @@ use App\Models\User;
 use App\Notifications\VerificarCorreoNotification;
 use Database\Seeders\RolSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 /** M3-01, M3-02 y M3-05 · Registro público (Jira HU-19 y HU-20). */
@@ -78,6 +80,18 @@ class RegistroAlumnoTest extends TestCase
         $this->assertNull($alumno->email_verified_at);
         $this->assertTrue(Hash::check('Clave-test1', $alumno->password));
         Notification::assertSentTo($alumno, VerificarCorreoNotification::class);
+    }
+
+    public function test_el_correo_de_verificacion_se_envia_por_la_cola(): void
+    {
+        Queue::fake();
+
+        $this->post('/registro', $this->datos())->assertRedirect(route('login'));
+
+        Queue::assertPushed(
+            SendQueuedNotifications::class,
+            fn (SendQueuedNotifications $trabajo) => $trabajo->notification instanceof VerificarCorreoNotification
+        );
     }
 
     public function test_el_dni_se_acepta_con_puntos_y_el_correo_se_guarda_en_minusculas(): void
