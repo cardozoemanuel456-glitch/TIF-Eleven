@@ -64,7 +64,20 @@
                         <a href="{{ route('perfil.edit') }}"
                             class="{{ request()->routeIs('perfil.*') ? $activo : $enlace }}">Mi perfil</a>
                     @endif
-                    {{-- Los demás accesos (TIF) se agregan con cada módulo. --}}
+
+                    @can('viewAny', \App\Models\Tif::class)
+                        @if (Route::has('tif.index'))
+                            <a href="{{ route('tif.index') }}"
+                                class="{{ request()->routeIs('tif.index', 'tif.show') ? $activo : $enlace }}">Repositorio TIF</a>
+                        @endif
+                    @endcan
+
+                    @can('gestionar', \App\Models\Tif::class)
+                        @if (Route::has('tif.gestion.index'))
+                            <a href="{{ route('tif.gestion.index') }}"
+                                class="{{ request()->routeIs('tif.gestion.*', 'tif.create', 'tif.edit') ? $activo : $enlace }}">Gestión de TIF</a>
+                        @endif
+                    @endcan
                 </div>
             </div>
 
