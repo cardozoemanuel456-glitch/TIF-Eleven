@@ -1,0 +1,28 @@
+<?php
+
+use App\Http\Controllers\GestionTifController;
+use App\Http\Controllers\TifController;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| Rutas del módulo 4 · Repositorio académico de TIF (Jira SCRUM-34 a SCRUM-40, HU 24 a HU 30)
+|--------------------------------------------------------------------------
+| La autorización fina está en TifPolicy.
+*/
+
+Route::middleware(['auth', 'activo', 'cambio.password'])
+    ->prefix('tif')->name('tif.')->group(function () {
+        // SCRUM-39 y SCRUM-40 · Gestión y revisión (antes de /{tif} para no chocar).
+        Route::get('/gestion', [GestionTifController::class, 'index'])->name('gestion.index');
+        Route::get('/crear', [GestionTifController::class, 'create'])->name('create');
+        Route::post('/', [GestionTifController::class, 'store'])->name('store');
+        Route::get('/{tif}/editar', [GestionTifController::class, 'edit'])->whereNumber('tif')->name('edit');
+        Route::put('/{tif}', [GestionTifController::class, 'update'])->whereNumber('tif')->name('update');
+        Route::post('/{tif}/aprobar', [GestionTifController::class, 'aprobar'])->whereNumber('tif')->name('aprobar');
+        Route::post('/{tif}/rechazar', [GestionTifController::class, 'rechazar'])->whereNumber('tif')->name('rechazar');
+
+        // SCRUM-34 a SCRUM-38 · Consulta.
+        Route::get('/', [TifController::class, 'index'])->name('index');
+        Route::get('/{tif}', [TifController::class, 'show'])->whereNumber('tif')->name('show');
+    });
