@@ -71,6 +71,18 @@ class AjustesRapidosTest extends TestCase
             ->assertRedirect(route('tif.show', ['tif' => $tif, 'desde' => 'gestion']));
     }
 
+    public function test_el_formulario_de_tif_carga_las_palabras_clave_como_burbujas(): void
+    {
+        $alumno = User::factory()->alumno(AnioCursada::Segundo)->create();
+        $tif = Tif::factory()->create(['creado_por' => $alumno->id, 'palabras_clave' => 'gestión escolar, asistencia']);
+
+        $this->actingAs($alumno)->get(route('tif.edit', ['tif' => $tif]))
+            ->assertOk()
+            ->assertSee('etiquetasPalabrasClave(', false)
+            ->assertSee('asistencia', false)
+            ->assertSee('name="palabras_clave"', false);
+    }
+
     public function test_mi_tif_no_esta_disponible_para_personal(): void
     {
         $this->actingAs(User::factory()->conRol(Rol::Administrador)->create())
