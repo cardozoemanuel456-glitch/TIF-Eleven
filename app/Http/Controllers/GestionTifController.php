@@ -19,6 +19,22 @@ use Illuminate\View\View;
  */
 class GestionTifController extends Controller
 {
+    /** Lleva al alumno a su único TIF: si todavía no subió ninguno, a la pantalla de carga. */
+    public function miTif(Request $request): RedirectResponse
+    {
+        Gate::authorize('viewAny', Tif::class);
+
+        $tif = Tif::where('creado_por', $request->user()->id)->first();
+
+        if ($tif) {
+            return redirect()->route('tif.show', ['tif' => $tif, 'desde' => 'gestion']);
+        }
+
+        return Gate::allows('create', Tif::class)
+            ? redirect()->route('tif.create')
+            : redirect()->route('tif.index');
+    }
+
     /** Todos los trabajos, con los pendientes de revisión primero. */
     public function index(Request $request): View
     {

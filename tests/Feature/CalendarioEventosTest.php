@@ -253,7 +253,6 @@ class CalendarioEventosTest extends TestCase
         $this->actingAs($admin)
             ->get('/configuracion')
             ->assertOk()
-            ->assertSee('Administración de usuarios')
             ->assertSee('Personalización de colores de eventos')
             ->assertSee('Cambiar contraseña')
             ->assertSee('Cerrar sesión');

@@ -47,9 +47,11 @@ class TifPolicy
         return $this->revisar($actor);
     }
 
+    /** Cada alumno de segundo sube un único TIF: si ya tiene uno, lo corrige en lugar de crear otro. */
     public function create(User $actor): bool
     {
-        return $this->esAlumnoDeSegundo($actor);
+        return $this->esAlumnoDeSegundo($actor)
+            && ! Tif::where('creado_por', $actor->id)->exists();
     }
 
     /** Un alumno corrige su TIF mientras esté pendiente o rechazado. */
