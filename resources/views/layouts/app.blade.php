@@ -17,8 +17,8 @@
 
 <body class="bg-slate-100 text-slate-900 antialiased">
     @php
-        $enlace = 'block rounded-md px-3 py-2 text-sm text-slate-200 hover:bg-white/10';
-        $activo = 'block rounded-md px-3 py-2 text-sm bg-[#1F4E8C] text-white font-medium';
+        $enlace = 'flex items-center gap-3 rounded-md px-3 py-2 text-sm text-slate-200 hover:bg-white/10';
+        $activo = 'flex items-center gap-3 rounded-md px-3 py-2 text-sm bg-[#1F4E8C] text-white font-medium';
         $usuarioActual = auth()->user();
         $campanaNoLeidas = $campanaNoLeidas ?? 0;
         $campanaUltimas = $campanaUltimas ?? collect();
@@ -32,63 +32,63 @@
 
                 <div class="flex flex-wrap gap-1 md:flex-col">
                     <a href="{{ route('inicio') }}"
-                        class="{{ request()->routeIs('inicio') ? $activo : $enlace }}">Inicio</a>
+                        class="{{ request()->routeIs('inicio') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'inicio'])<span>Inicio</span></a>
 
                     {{-- Cada acceso aparece solo si la Policy lo permite y la ruta ya existe. --}}
                     @can('viewAny', \App\Models\Acta::class)
                         @if (Route::has('actas.index'))
                             <a href="{{ route('actas.index') }}"
-                                class="{{ request()->routeIs('actas.*') ? $activo : $enlace }}">Actas</a>
+                                class="{{ request()->routeIs('actas.*') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'actas'])<span>Actas</span></a>
                         @endif
                     @endcan
 
                     @if (Route::has('avisos.index'))
                         <a href="{{ route('avisos.index') }}"
-                            class="{{ request()->routeIs('avisos.*', 'gestion.avisos.*') ? $activo : $enlace }}">Avisos</a>
+                            class="{{ request()->routeIs('avisos.*', 'gestion.avisos.*') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'avisos'])<span>Avisos</span></a>
                     @endif
 
                     @if (Route::has('calendario.index'))
                         <a href="{{ route('calendario.index') }}"
-                            class="{{ request()->routeIs('calendario.*', 'gestion.eventos.*') ? $activo : $enlace }}">Calendario</a>
+                            class="{{ request()->routeIs('calendario.*', 'gestion.eventos.*') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'calendario'])<span>Calendario</span></a>
                     @endif
 
                     @can('listarAlumnos', \App\Models\User::class)
                         @if (Route::has('alumnos.index'))
                             <a href="{{ route('alumnos.index') }}"
-                                class="{{ request()->routeIs('alumnos.*') ? $activo : $enlace }}">Alumnos</a>
+                                class="{{ request()->routeIs('alumnos.*') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'alumnos'])<span>Alumnos</span></a>
                         @endif
                     @endcan
 
                     @if ($usuarioActual->esAlumno() && Route::has('perfil.edit'))
                         <a href="{{ route('perfil.edit') }}"
-                            class="{{ request()->routeIs('perfil.*') ? $activo : $enlace }}">Mi perfil</a>
+                            class="{{ request()->routeIs('perfil.*') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'perfil'])<span>Mi perfil</span></a>
                     @endif
 
                     @can('viewAny', \App\Models\Tif::class)
                         @if (Route::has('tif.index'))
                             <a href="{{ route('tif.index') }}"
-                                class="{{ request()->routeIs('tif.index', 'tif.show') ? $activo : $enlace }}">Repositorio TIF</a>
+                                class="{{ request()->routeIs('tif.index', 'tif.show') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'repositorio'])<span>Repositorio TIF</span></a>
                         @endif
                     @endcan
 
                     @can('viewAny', \App\Models\Tif::class)
                         @if ($usuarioActual->esAlumno() && Route::has('tif.mio'))
                             <a href="{{ route('tif.mio') }}"
-                                class="{{ request()->routeIs('tif.create', 'tif.edit') ? $activo : $enlace }}">Mi TIF</a>
+                                class="{{ request()->routeIs('tif.create', 'tif.edit') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'mi-tif'])<span>Mi TIF</span></a>
                         @endif
                     @endcan
 
                     @can('gestionar', \App\Models\Tif::class)
                         @if (Route::has('tif.gestion.index'))
                             <a href="{{ route('tif.gestion.index') }}"
-                                class="{{ request()->routeIs('tif.gestion.*', 'tif.create', 'tif.edit') ? $activo : $enlace }}">Gestión de TIF</a>
+                                class="{{ request()->routeIs('tif.gestion.*', 'tif.create', 'tif.edit') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'gestion'])<span>Gestión de TIF</span></a>
                         @endif
                     @endcan
 
                     @can('viewAny', \App\Models\User::class)
                         @if (Route::has('admin.usuarios.index'))
                             <a href="{{ route('admin.usuarios.index') }}"
-                                class="{{ request()->routeIs('admin.usuarios.*') ? $activo : $enlace }}">Usuarios</a>
+                                class="{{ request()->routeIs('admin.usuarios.*') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'usuarios'])<span>Usuarios</span></a>
                         @endif
                     @endcan
                 </div>

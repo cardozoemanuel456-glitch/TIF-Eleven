@@ -83,6 +83,16 @@ class AjustesRapidosTest extends TestCase
             ->assertSee('name="palabras_clave"', false);
     }
 
+    public function test_los_enlaces_de_la_barra_lateral_muestran_su_icono(): void
+    {
+        $alumno = User::factory()->alumno(AnioCursada::Segundo)->create();
+
+        $this->actingAs($alumno)->get(route('inicio'))
+            ->assertOk()
+            ->assertSee('<span>Repositorio TIF</span>', false)
+            ->assertSee('<svg class="h-5 w-5 shrink-0"', false);
+    }
+
     public function test_mi_tif_no_esta_disponible_para_personal(): void
     {
         $this->actingAs(User::factory()->conRol(Rol::Administrador)->create())
