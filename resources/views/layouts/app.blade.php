@@ -67,13 +67,49 @@
             }
         }
 
+        /* Desplegables (menús de Alpine con x-transition y bloques <details>). */
+        .desplegable-entrar {
+            transition: opacity 160ms cubic-bezier(0, 0, 0.2, 1), transform 160ms cubic-bezier(0, 0, 0.2, 1);
+        }
+
+        .desplegable-salir {
+            transition: opacity 110ms cubic-bezier(0.4, 0, 1, 1), transform 110ms cubic-bezier(0.4, 0, 1, 1);
+        }
+
+        .desplegable-oculto {
+            opacity: 0;
+            transform: translateY(-6px) scale(0.97);
+        }
+
+        .desplegable-visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        details[open] > :not(summary) {
+            animation: desplegable-abrir 200ms cubic-bezier(0, 0, 0.2, 1) both;
+        }
+
+        @keyframes desplegable-abrir {
+            from {
+                opacity: 0;
+                transform: translateY(-6px);
+            }
+        }
+
         @media (prefers-reduced-motion: reduce) {
             @view-transition {
                 navigation: none;
             }
 
-            .contenido-seccion {
+            .contenido-seccion,
+            details[open] > :not(summary) {
                 animation: none !important;
+            }
+
+            .desplegable-entrar,
+            .desplegable-salir {
+                transition: none !important;
             }
         }
     </style>
@@ -193,7 +229,10 @@
                         </button>
 
                         <div x-cloak x-show="abierto" @click.outside="abierto = false"
-                            class="absolute right-0 z-50 mt-2 w-80 sm:w-96 rounded-xl border border-slate-200 bg-white shadow-lg">
+                            x-transition:enter="desplegable-entrar" x-transition:enter-start="desplegable-oculto"
+                            x-transition:enter-end="desplegable-visible" x-transition:leave="desplegable-salir"
+                            x-transition:leave-start="desplegable-visible" x-transition:leave-end="desplegable-oculto"
+                            class="absolute right-0 z-50 mt-2 w-80 origin-top-right sm:w-96 rounded-xl border border-slate-200 bg-white shadow-lg">
                             <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
                                 <span class="text-sm font-semibold text-slate-900">
                                     Notificaciones
@@ -280,7 +319,10 @@
                     </button>
 
                     <div x-cloak x-show="abierto" @click.outside="abierto = false"
-                        class="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-slate-200 bg-white py-2 shadow-lg">
+                        x-transition:enter="desplegable-entrar" x-transition:enter-start="desplegable-oculto"
+                        x-transition:enter-end="desplegable-visible" x-transition:leave="desplegable-salir"
+                        x-transition:leave-start="desplegable-visible" x-transition:leave-end="desplegable-oculto"
+                        class="absolute right-0 z-50 mt-2 w-64 origin-top-right rounded-xl border border-slate-200 bg-white py-2 shadow-lg">
                         <div class="border-b border-slate-100 px-4 py-2.5">
                             <p class="truncate text-sm font-semibold text-slate-900">
                                 {{ $usuarioActual->nombreCompleto() }}</p>
