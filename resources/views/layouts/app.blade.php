@@ -30,31 +30,40 @@
             animation: none;
         }
 
+        /* La sección actual sale hacia la izquierda y la nueva entra desde la derecha. */
+        ::view-transition-group(contenido-seccion) {
+            overflow: hidden;
+        }
+
         ::view-transition-old(contenido-seccion) {
-            animation: seccion-salida 120ms ease-in both;
+            animation: seccion-salida 200ms cubic-bezier(0.4, 0, 1, 1) both;
         }
 
         ::view-transition-new(contenido-seccion) {
-            animation: seccion-entrada 220ms ease-out both;
+            animation: seccion-entrada 280ms cubic-bezier(0, 0, 0.2, 1) both;
         }
 
         @keyframes seccion-salida {
             to {
                 opacity: 0;
-                transform: translateY(-4px);
+                transform: translateX(-40px);
             }
         }
 
         @keyframes seccion-entrada {
             from {
                 opacity: 0;
-                transform: translateY(8px);
+                transform: translateX(40px);
             }
         }
 
         @supports not (view-transition-name: none) {
+            body {
+                overflow-x: clip;
+            }
+
             .contenido-seccion {
-                animation: seccion-entrada 220ms ease-out both;
+                animation: seccion-entrada 280ms cubic-bezier(0, 0, 0.2, 1) both;
             }
         }
 
