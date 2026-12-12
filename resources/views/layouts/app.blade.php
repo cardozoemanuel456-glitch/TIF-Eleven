@@ -11,14 +11,70 @@
         [x-cloak] {
             display: none !important;
         }
+
+        /*
+         * Transición entre secciones (View Transitions entre páginas).
+         * Solo se anima el contenido: la barra lateral y el encabezado quedan quietos.
+         * Los navegadores sin soporte usan la animación de entrada de abajo.
+         */
+        @view-transition {
+            navigation: auto;
+        }
+
+        .contenido-seccion {
+            view-transition-name: contenido-seccion;
+        }
+
+        ::view-transition-old(root),
+        ::view-transition-new(root) {
+            animation: none;
+        }
+
+        ::view-transition-old(contenido-seccion) {
+            animation: seccion-salida 120ms ease-in both;
+        }
+
+        ::view-transition-new(contenido-seccion) {
+            animation: seccion-entrada 220ms ease-out both;
+        }
+
+        @keyframes seccion-salida {
+            to {
+                opacity: 0;
+                transform: translateY(-4px);
+            }
+        }
+
+        @keyframes seccion-entrada {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+        }
+
+        @supports not (view-transition-name: none) {
+            .contenido-seccion {
+                animation: seccion-entrada 220ms ease-out both;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            @view-transition {
+                navigation: none;
+            }
+
+            .contenido-seccion {
+                animation: none !important;
+            }
+        }
     </style>
     @stack('estilos')
 </head>
 
 <body class="bg-slate-100 text-slate-900 antialiased">
     @php
-        $enlace = 'flex items-center gap-3 rounded-md px-3 py-2 text-sm text-slate-200 hover:bg-white/10';
-        $activo = 'flex items-center gap-3 rounded-md px-3 py-2 text-sm bg-[#1F4E8C] text-white font-medium';
+        $enlace = 'flex items-center gap-3 rounded-md px-3 py-2 text-sm text-slate-200 transition-colors duration-150 hover:bg-white/10';
+        $activo = 'flex items-center gap-3 rounded-md px-3 py-2 text-sm bg-[#1F4E8C] text-white font-medium transition-colors duration-150';
         $usuarioActual = auth()->user();
         $campanaNoLeidas = $campanaNoLeidas ?? 0;
         $campanaUltimas = $campanaUltimas ?? collect();
@@ -261,7 +317,7 @@
                 </div>
             </header>
 
-            <main class="min-w-0 flex-1 p-6 md:p-10">
+            <main class="contenido-seccion min-w-0 flex-1 p-6 md:p-10">
                 @if (session('estado'))
                     <div class="mb-4 rounded-md border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-900">
                         {{ session('estado') }}
