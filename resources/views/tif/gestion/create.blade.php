@@ -3,9 +3,9 @@
 @section('titulo', 'Registrar TIF · Eleven')
 
 @section('contenido')
-    <h1 class="text-2xl font-semibold">Registrar TIF</h1>
+    <h1 class="text-2xl font-semibold">Subir mi TIF</h1>
     <p class="mb-6 mt-1 text-sm text-slate-600">
-        El trabajo queda pendiente de revisión y no se publica hasta que Administración lo apruebe.
+        Completá los datos de tu trabajo. Queda pendiente de revisión y no se publica hasta que un profesor lo apruebe.
     </p>
 
     <form method="POST" action="{{ route('tif.store') }}" class="max-w-3xl space-y-4 rounded-xl border border-slate-200 bg-white p-6">
