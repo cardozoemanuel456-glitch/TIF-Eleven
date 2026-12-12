@@ -24,19 +24,38 @@
 
         <div>
             <label for="password" class="block text-sm font-medium">Nueva contraseña</label>
-            <input id="password" name="password" type="password" required autocomplete="new-password" autofocus
-                   class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2">
+            <div class="relative mt-1">
+                <input id="password" name="password" type="password" required autocomplete="new-password" autofocus
+                       class="w-full rounded-md border border-slate-300 px-3 py-2 pr-10">
+                <button type="button" data-mostrar-password="password" aria-label="Mostrar contraseña" aria-pressed="false"
+                        class="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-slate-800">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                </button>
+            </div>
             @error('password') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
         </div>
 
         <div>
             <label for="password_confirmation" class="block text-sm font-medium">Repetir contraseña</label>
-            <input id="password_confirmation" name="password_confirmation" type="password" required autocomplete="new-password"
-                   class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2">
+            <div class="relative mt-1">
+                <input id="password_confirmation" name="password_confirmation" type="password" required autocomplete="new-password"
+                       class="w-full rounded-md border border-slate-300 px-3 py-2 pr-10">
+                <button type="button" data-mostrar-password="password_confirmation" aria-label="Mostrar contraseña" aria-pressed="false"
+                        class="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-slate-800">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                </button>
+            </div>
         </div>
 
         <button type="submit" class="w-full rounded-md bg-[#1F4E8C] px-4 py-2.5 font-medium text-white hover:bg-[#12263F]">Guardar contraseña</button>
     </form>
 </main>
+    @include('partials.ojo-password')
 </body>
 </html>

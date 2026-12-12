@@ -32,28 +32,6 @@
             </div>
         </section>
 
-        {{-- 2. Administración de usuarios (solo Administrador) --}}
-        @can('viewAny', \App\Models\User::class)
-            @if (Route::has('admin.usuarios.index'))
-                <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-                    <div class="flex flex-wrap items-center justify-between gap-4">
-                        <div>
-                            <h2 class="text-base font-semibold text-slate-900">Administración de usuarios</h2>
-                            <p class="mt-1 text-sm text-slate-600">
-                                Creá cuentas del personal (profesores, preceptores y administradores), asigná roles y restablecé contraseñas.
-                            </p>
-                        </div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <a href="{{ route('admin.usuarios.index') }}"
-                               class="rounded-md bg-[#1F4E8C] px-4 py-2 text-sm font-medium text-white hover:bg-[#12263F]">
-                                Administrar usuarios
-                            </a>
-                        </div>
-                    </div>
-                </section>
-            @endif
-        @endcan
-
         {{-- 2. Personalización de colores de eventos del calendario --}}
         <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
             <div class="flex flex-wrap items-start justify-between gap-4">

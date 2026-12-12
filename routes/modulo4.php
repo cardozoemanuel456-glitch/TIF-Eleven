@@ -15,6 +15,7 @@ Route::middleware(['auth', 'activo', 'cambio.password'])
     ->prefix('tif')->name('tif.')->group(function () {
         // SCRUM-39 y SCRUM-40 · Gestión y revisión (antes de /{tif} para no chocar).
         Route::get('/gestion', [GestionTifController::class, 'index'])->name('gestion.index');
+        Route::get('/mi-tif', [GestionTifController::class, 'miTif'])->name('mio');
         Route::get('/crear', [GestionTifController::class, 'create'])->name('create');
         Route::post('/', [GestionTifController::class, 'store'])->name('store');
         Route::get('/{tif}/editar', [GestionTifController::class, 'edit'])->whereNumber('tif')->name('edit');

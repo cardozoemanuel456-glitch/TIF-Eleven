@@ -71,10 +71,24 @@
                         @endif
                     @endcan
 
+                    @can('viewAny', \App\Models\Tif::class)
+                        @if ($usuarioActual->esAlumno() && Route::has('tif.mio'))
+                            <a href="{{ route('tif.mio') }}"
+                                class="{{ request()->routeIs('tif.create', 'tif.edit') ? $activo : $enlace }}">Mi TIF</a>
+                        @endif
+                    @endcan
+
                     @can('gestionar', \App\Models\Tif::class)
                         @if (Route::has('tif.gestion.index'))
                             <a href="{{ route('tif.gestion.index') }}"
                                 class="{{ request()->routeIs('tif.gestion.*', 'tif.create', 'tif.edit') ? $activo : $enlace }}">Gestión de TIF</a>
+                        @endif
+                    @endcan
+
+                    @can('viewAny', \App\Models\User::class)
+                        @if (Route::has('admin.usuarios.index'))
+                            <a href="{{ route('admin.usuarios.index') }}"
+                                class="{{ request()->routeIs('admin.usuarios.*') ? $activo : $enlace }}">Usuarios</a>
                         @endif
                     @endcan
                 </div>
@@ -227,15 +241,6 @@
                                     Configuración y colores de eventos
                                 </a>
                             @endif
-
-                            @can('viewAny', \App\Models\User::class)
-                                @if (Route::has('admin.usuarios.index'))
-                                    <a href="{{ route('admin.usuarios.index') }}"
-                                        class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">
-                                        Administración de usuarios
-                                    </a>
-                                @endif
-                            @endcan
 
                             <a href="{{ route('password.cambiar') }}"
                                 class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">
