@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Nueva contraseña · Eleven</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    @include('partials.tema-head')
 </head>
 <body class="flex min-h-screen items-center justify-center bg-slate-100 p-6 text-slate-900 antialiased">
 <main class="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
