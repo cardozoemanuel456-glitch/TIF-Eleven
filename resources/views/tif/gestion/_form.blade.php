@@ -52,7 +52,7 @@
     <label for="palabras_clave_nueva" class="block text-sm font-medium">Palabras clave</label>
     <div class="mt-1 flex flex-wrap items-center gap-2 rounded-md border border-slate-300 bg-white px-2 py-2 focus-within:border-[#1F4E8C]">
         <template x-for="(etiqueta, indice) in etiquetas" :key="etiqueta + indice">
-            <span class="inline-flex items-center gap-1 rounded-full bg-[#E6EEF8] px-3 py-1 text-sm text-[#12263F]">
+            <span class="inline-flex items-center gap-1 rounded-full bg-slate-200 px-3 py-1 text-sm text-slate-800">
                 <span x-text="etiqueta"></span>
                 <button type="button" @click="quitar(indice)" aria-label="Quitar palabra clave"
                         class="rounded-full px-1 text-slate-500 hover:text-slate-900">&times;</button>
