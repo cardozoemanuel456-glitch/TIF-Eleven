@@ -89,7 +89,7 @@ class AjustesRapidosTest extends TestCase
 
         $this->actingAs($alumno)->get(route('inicio'))
             ->assertOk()
-            ->assertSee('<span>Repositorio TIF</span>', false)
+            ->assertSee('<span class="barra-texto">Repositorio TIF</span>', false)
             ->assertSee('<svg class="h-5 w-5 shrink-0"', false);
     }
 

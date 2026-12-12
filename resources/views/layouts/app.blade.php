@@ -6,10 +6,109 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('titulo', 'Eleven')</title>
     @include('partials.tema-head')
+    <script>
+        /* Barra lateral minimizada: se aplica antes de pintar para que no salte al cambiar de sección. */
+        (function () {
+            var CLAVE = 'eleven-barra-mini';
+            var raiz = document.documentElement;
+
+            try {
+                raiz.classList.toggle('barra-mini', window.localStorage.getItem(CLAVE) === '1');
+            } catch (e) {}
+
+            function sincronizarBoton() {
+                var mini = raiz.classList.contains('barra-mini');
+                var boton = document.getElementById('barra-alternar');
+
+                if (boton) {
+                    boton.setAttribute('aria-expanded', mini ? 'false' : 'true');
+                    boton.setAttribute('aria-label', mini ? 'Expandir barra lateral' : 'Minimizar barra lateral');
+                    boton.title = mini ? 'Expandir barra lateral' : 'Minimizar barra lateral';
+                }
+
+                /* Con el texto oculto, cada ícono conserva su nombre (tooltip y lector de pantalla). */
+                document.querySelectorAll('#barra-lateral a').forEach(function (enlace) {
+                    var texto = enlace.querySelector('.barra-texto');
+
+                    if (!texto) {
+                        return;
+                    }
+
+                    if (mini) {
+                        enlace.title = texto.textContent.trim();
+                        enlace.setAttribute('aria-label', texto.textContent.trim());
+                    } else {
+                        enlace.removeAttribute('title');
+                        enlace.removeAttribute('aria-label');
+                    }
+                });
+            }
+
+            window.ElevenBarra = {
+                alternar: function () {
+                    var mini = raiz.classList.toggle('barra-mini');
+
+                    try {
+                        window.localStorage.setItem(CLAVE, mini ? '1' : '0');
+                    } catch (e) {}
+
+                    sincronizarBoton();
+                },
+            };
+
+            document.addEventListener('DOMContentLoaded', sincronizarBoton);
+        })();
+    </script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
     <style>
         [x-cloak] {
             display: none !important;
+        }
+
+        /* Barra lateral: en escritorio se puede minimizar y quedan solo los íconos. */
+        @media (min-width: 768px) {
+            .barra-lateral {
+                transition: width 200ms cubic-bezier(0.4, 0, 0.2, 1), padding 200ms cubic-bezier(0.4, 0, 0.2, 1);
+            }
+
+            .barra-alternar-icono {
+                transition: transform 200ms cubic-bezier(0.4, 0, 0.2, 1);
+            }
+
+            .barra-solo-mini {
+                display: none;
+            }
+
+            html.barra-mini .barra-lateral {
+                width: 4.5rem;
+                padding-left: 0.75rem;
+                padding-right: 0.75rem;
+            }
+
+            html.barra-mini .barra-texto {
+                display: none;
+            }
+
+            html.barra-mini .barra-solo-mini {
+                display: inline;
+            }
+
+            html.barra-mini .barra-lateral a,
+            html.barra-mini .barra-lateral .barra-alternar {
+                justify-content: center;
+                padding-left: 0;
+                padding-right: 0;
+            }
+
+            html.barra-mini .barra-lateral .barra-logo {
+                padding-left: 0;
+                padding-right: 0;
+                text-align: center;
+            }
+
+            html.barra-mini .barra-alternar-icono {
+                transform: rotate(180deg);
+            }
         }
 
         /*
@@ -125,84 +224,97 @@
         $campanaUltimas = $campanaUltimas ?? collect();
     @endphp
     <div class="flex min-h-screen flex-col md:flex-row">
-        <nav class="flex flex-col justify-between bg-[#12263F] p-4 md:w-60 md:flex-none">
+        <nav id="barra-lateral" class="barra-lateral flex flex-col justify-between overflow-hidden whitespace-nowrap bg-[#12263F] p-4 md:w-60 md:flex-none">
             <div>
-                <div class="px-3 pb-6">
-                    <a href="{{ route('inicio') }}" class="text-2xl font-semibold text-white">Eleven</a>
+                <div class="barra-logo px-3 pb-6">
+                    <a href="{{ route('inicio') }}" class="text-2xl font-semibold text-white"><span class="barra-texto">Eleven</span><span class="barra-solo-mini" aria-hidden="true">E</span></a>
                 </div>
 
                 <div class="flex flex-wrap gap-1 md:flex-col">
                     <a href="{{ route('inicio') }}"
-                        class="{{ request()->routeIs('inicio') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'inicio'])<span>Inicio</span></a>
+                        class="{{ request()->routeIs('inicio') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'inicio'])<span class="barra-texto">Inicio</span></a>
 
                     {{-- Cada acceso aparece solo si la Policy lo permite y la ruta ya existe. --}}
                     @can('viewAny', \App\Models\Acta::class)
                         @if (Route::has('actas.index'))
                             <a href="{{ route('actas.index') }}"
-                                class="{{ request()->routeIs('actas.*') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'actas'])<span>Actas</span></a>
+                                class="{{ request()->routeIs('actas.*') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'actas'])<span class="barra-texto">Actas</span></a>
                         @endif
                     @endcan
 
                     @if (Route::has('avisos.index'))
                         <a href="{{ route('avisos.index') }}"
-                            class="{{ request()->routeIs('avisos.*', 'gestion.avisos.*') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'avisos'])<span>Avisos</span></a>
+                            class="{{ request()->routeIs('avisos.*', 'gestion.avisos.*') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'avisos'])<span class="barra-texto">Avisos</span></a>
                     @endif
 
                     @if (Route::has('calendario.index'))
                         <a href="{{ route('calendario.index') }}"
-                            class="{{ request()->routeIs('calendario.*', 'gestion.eventos.*') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'calendario'])<span>Calendario</span></a>
+                            class="{{ request()->routeIs('calendario.*', 'gestion.eventos.*') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'calendario'])<span class="barra-texto">Calendario</span></a>
                     @endif
 
                     @can('listarAlumnos', \App\Models\User::class)
                         @if (Route::has('alumnos.index'))
                             <a href="{{ route('alumnos.index') }}"
-                                class="{{ request()->routeIs('alumnos.*') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'alumnos'])<span>Alumnos</span></a>
+                                class="{{ request()->routeIs('alumnos.*') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'alumnos'])<span class="barra-texto">Alumnos</span></a>
                         @endif
                     @endcan
 
                     @if ($usuarioActual->esAlumno() && Route::has('perfil.edit'))
                         <a href="{{ route('perfil.edit') }}"
-                            class="{{ request()->routeIs('perfil.*') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'perfil'])<span>Mi perfil</span></a>
+                            class="{{ request()->routeIs('perfil.*') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'perfil'])<span class="barra-texto">Mi perfil</span></a>
                     @endif
 
                     @can('viewAny', \App\Models\Tif::class)
                         @if (Route::has('tif.index'))
                             <a href="{{ route('tif.index') }}"
-                                class="{{ request()->routeIs('tif.index', 'tif.show') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'repositorio'])<span>Repositorio TIF</span></a>
+                                class="{{ request()->routeIs('tif.index', 'tif.show') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'repositorio'])<span class="barra-texto">Repositorio TIF</span></a>
                         @endif
                     @endcan
 
                     @can('viewAny', \App\Models\Tif::class)
                         @if ($usuarioActual->esAlumno() && Route::has('tif.mio'))
                             <a href="{{ route('tif.mio') }}"
-                                class="{{ request()->routeIs('tif.create', 'tif.edit') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'mi-tif'])<span>Mi TIF</span></a>
+                                class="{{ request()->routeIs('tif.create', 'tif.edit') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'mi-tif'])<span class="barra-texto">Mi TIF</span></a>
                         @endif
                     @endcan
 
                     @can('gestionar', \App\Models\Tif::class)
                         @if (Route::has('tif.gestion.index'))
                             <a href="{{ route('tif.gestion.index') }}"
-                                class="{{ request()->routeIs('tif.gestion.*', 'tif.create', 'tif.edit') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'gestion'])<span>Gestión de TIF</span></a>
+                                class="{{ request()->routeIs('tif.gestion.*', 'tif.create', 'tif.edit') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'gestion'])<span class="barra-texto">Gestión de TIF</span></a>
                         @endif
                     @endcan
 
                     @can('viewAny', \App\Models\User::class)
                         @if (Route::has('admin.usuarios.index'))
                             <a href="{{ route('admin.usuarios.index') }}"
-                                class="{{ request()->routeIs('admin.usuarios.*') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'usuarios'])<span>Usuarios</span></a>
+                                class="{{ request()->routeIs('admin.usuarios.*') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'usuarios'])<span class="barra-texto">Usuarios</span></a>
                         @endif
                     @endcan
                 </div>
             </div>
 
             <div class="mt-6 border-t border-white/10 pt-4">
-                <div class="px-3 text-xs text-slate-300">
-                    <span class="font-medium text-white">{{ $usuarioActual->nombreCompleto() }}</span><br>
-                    {{ $usuarioActual->role?->nombre?->etiqueta() }}
-                    @if ($usuarioActual->anio_cursada)
-                        · {{ $usuarioActual->anio_cursada->etiqueta() }}
-                    @endif
+                <div class="barra-texto px-3 text-xs text-slate-300">
+                    <span class="block truncate font-medium text-white">{{ $usuarioActual->nombreCompleto() }}</span>
+                    <span class="block truncate">
+                        {{ $usuarioActual->role?->nombre?->etiqueta() }}
+                        @if ($usuarioActual->anio_cursada)
+                            · {{ $usuarioActual->anio_cursada->etiqueta() }}
+                        @endif
+                    </span>
                 </div>
+
+                <button type="button" id="barra-alternar" onclick="ElevenBarra.alternar()"
+                    aria-controls="barra-lateral" aria-expanded="true" aria-label="Minimizar barra lateral"
+                    title="Minimizar barra lateral"
+                    class="barra-alternar mt-3 hidden w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-slate-300 transition-colors duration-150 hover:bg-white/10 hover:text-white md:flex">
+                    <svg class="barra-alternar-icono h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.8"
+                        stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M18.75 19.5l-7.5-7.5 7.5-7.5m-6 15L5.25 12l7.5-7.5" />
+                    </svg>
+                    <span class="barra-texto">Minimizar</span>
+                </button>
             </div>
         </nav>
 
