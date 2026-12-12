@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Enums\AnioCursada;
-use App\Enums\Rol;
 use App\Models\User;
 use Database\Seeders\RolSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
