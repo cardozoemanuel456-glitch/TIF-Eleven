@@ -1,0 +1,420 @@
+From ed74ac470d9670da1e72a3a993c311422b1bf55a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 12 Dec 2026 21:34:05 +0000
+Subject: [PATCH] =?UTF-8?q?feat(ui):=20ojo=20para=20ver=20contrase=C3=B1a,?=
+ =?UTF-8?q?=20usuarios=20en=20la=20barra=20lateral=20y=20un=20TIF=20por=20?=
+ =?UTF-8?q?alumno?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- Botón para mostrar u ocultar la contraseña en login, registro y restablecer.
+- Administración de usuarios pasa a la barra lateral (solo Administrador) y se quita de Configuración.
+- Cada alumno de segundo sube un único TIF. Si ya tiene uno, lo corrige desde 'Mi TIF'.
+- Se agrega la ruta tif.mio y el enlace 'Mi TIF' para alumnos.
+- Pruebas en AjustesRapidosTest y ajustes en CalendarioEventosTest.
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
+
+Claude-Session: https://claude.ai/code/session_01AQbhVggcCmohXv2ta89iDQ
+---
+ app/Http/Controllers/GestionTifController.php | 16 ++++
+ app/Policies/TifPolicy.php                    |  4 +-
+ resources/views/auth/login.blade.php          | 14 +++-
+ resources/views/auth/registro.blade.php       | 27 ++++++-
+ .../views/auth/restablecer-password.blade.php | 27 ++++++-
+ resources/views/configuracion/index.blade.php | 22 -----
+ resources/views/layouts/app.blade.php         | 23 +++---
+ .../views/partials/ojo-password.blade.php     | 12 +++
+ routes/modulo4.php                            |  1 +
+ tests/Feature/AjustesRapidosTest.php          | 80 +++++++++++++++++++
+ tests/Feature/CalendarioEventosTest.php       |  1 -
+ 11 files changed, 184 insertions(+), 43 deletions(-)
+ create mode 100644 resources/views/partials/ojo-password.blade.php
+ create mode 100644 tests/Feature/AjustesRapidosTest.php
+
+diff --git a/app/Http/Controllers/GestionTifController.php b/app/Http/Controllers/GestionTifController.php
+index ba70a1b..ce0abe3 100644
+--- a/app/Http/Controllers/GestionTifController.php
++++ b/app/Http/Controllers/GestionTifController.php
+@@ -19,6 +19,22 @@
+  */
+ class GestionTifController extends Controller
+ {
++    /** Lleva al alumno a su único TIF: si todavía no subió ninguno, a la pantalla de carga. */
++    public function miTif(Request $request): RedirectResponse
++    {
++        Gate::authorize('viewAny', Tif::class);
++
++        $tif = Tif::where('creado_por', $request->user()->id)->first();
++
++        if ($tif) {
++            return redirect()->route('tif.show', ['tif' => $tif, 'desde' => 'gestion']);
++        }
++
++        return Gate::allows('create', Tif::class)
++            ? redirect()->route('tif.create')
++            : redirect()->route('tif.index');
++    }
++
+     /** Todos los trabajos, con los pendientes de revisión primero. */
+     public function index(Request $request): View
+     {
+diff --git a/app/Policies/TifPolicy.php b/app/Policies/TifPolicy.php
+index 02fb333..fd21367 100644
+--- a/app/Policies/TifPolicy.php
++++ b/app/Policies/TifPolicy.php
+@@ -47,9 +47,11 @@ public function gestionar(User $actor): bool
+         return $this->revisar($actor);
+     }
+ 
++    /** Cada alumno de segundo sube un único TIF: si ya tiene uno, lo corrige en lugar de crear otro. */
+     public function create(User $actor): bool
+     {
+-        return $this->esAlumnoDeSegundo($actor);
++        return $this->esAlumnoDeSegundo($actor)
++            && ! Tif::where('creado_por', $actor->id)->exists();
+     }
+ 
+     /** Un alumno corrige su TIF mientras esté pendiente o rechazado. */
+diff --git a/resources/views/auth/login.blade.php b/resources/views/auth/login.blade.php
+index bb6b590..9a9e3a0 100644
+--- a/resources/views/auth/login.blade.php
++++ b/resources/views/auth/login.blade.php
+@@ -29,8 +29,17 @@ class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2">
+ 
+         <div>
+             <label for="password" class="block text-sm font-medium">Contraseña</label>
+-            <input id="password" name="password" type="password" required
+-                   class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2">
++            <div class="relative mt-1">
++                <input id="password" name="password" type="password" required
++                       class="w-full rounded-md border border-slate-300 px-3 py-2 pr-10">
++                <button type="button" data-mostrar-password="password" aria-label="Mostrar contraseña" aria-pressed="false"
++                        class="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-slate-800">
++                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
++                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
++                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
++                    </svg>
++                </button>
++            </div>
+             @error('password')
+                 <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
+             @enderror
+@@ -56,5 +65,6 @@ class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2">
+         ¿Problemas para entrar? Consultá en preceptoría.
+     </p>
+ </main>
++    @include('partials.ojo-password')
+ </body>
+ </html>
+\ No newline at end of file
+diff --git a/resources/views/auth/registro.blade.php b/resources/views/auth/registro.blade.php
+index d4295b5..b3bf317 100644
+--- a/resources/views/auth/registro.blade.php
++++ b/resources/views/auth/registro.blade.php
+@@ -58,16 +58,34 @@ class="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2">
+ 
+         <div>
+             <label for="password" class="block text-sm font-medium">Contraseña</label>
+-            <input id="password" name="password" type="password" required
+-                   class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2">
++            <div class="relative mt-1">
++                <input id="password" name="password" type="password" required
++                       class="w-full rounded-md border border-slate-300 px-3 py-2 pr-10">
++                <button type="button" data-mostrar-password="password" aria-label="Mostrar contraseña" aria-pressed="false"
++                        class="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-slate-800">
++                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
++                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
++                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
++                    </svg>
++                </button>
++            </div>
+             <p class="mt-1 text-xs text-slate-500">Mínimo 8 caracteres, con letras y números.</p>
+             @error('password') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+         </div>
+ 
+         <div>
+             <label for="password_confirmation" class="block text-sm font-medium">Repetí la contraseña</label>
+-            <input id="password_confirmation" name="password_confirmation" type="password" required
+-                   class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2">
++            <div class="relative mt-1">
++                <input id="password_confirmation" name="password_confirmation" type="password" required
++                       class="w-full rounded-md border border-slate-300 px-3 py-2 pr-10">
++                <button type="button" data-mostrar-password="password_confirmation" aria-label="Mostrar contraseña" aria-pressed="false"
++                        class="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-slate-800">
++                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
++                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
++                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
++                    </svg>
++                </button>
++            </div>
+         </div>
+ 
+         <button type="submit" class="w-full rounded-md bg-[#1F4E8C] px-4 py-2.5 font-medium text-white hover:bg-[#12263F]">
+@@ -82,5 +100,6 @@ class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2">
+         Tu cuenta quedará pendiente hasta que verifiques tu correo y Preceptoría la apruebe.
+     </p>
+ </main>
++    @include('partials.ojo-password')
+ </body>
+ </html>
+diff --git a/resources/views/auth/restablecer-password.blade.php b/resources/views/auth/restablecer-password.blade.php
+index 19d1fbc..4622769 100644
+--- a/resources/views/auth/restablecer-password.blade.php
++++ b/resources/views/auth/restablecer-password.blade.php
+@@ -24,19 +24,38 @@ class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2">
+ 
+         <div>
+             <label for="password" class="block text-sm font-medium">Nueva contraseña</label>
+-            <input id="password" name="password" type="password" required autocomplete="new-password" autofocus
+-                   class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2">
++            <div class="relative mt-1">
++                <input id="password" name="password" type="password" required autocomplete="new-password" autofocus
++                       class="w-full rounded-md border border-slate-300 px-3 py-2 pr-10">
++                <button type="button" data-mostrar-password="password" aria-label="Mostrar contraseña" aria-pressed="false"
++                        class="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-slate-800">
++                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
++                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
++                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
++                    </svg>
++                </button>
++            </div>
+             @error('password') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+         </div>
+ 
+         <div>
+             <label for="password_confirmation" class="block text-sm font-medium">Repetir contraseña</label>
+-            <input id="password_confirmation" name="password_confirmation" type="password" required autocomplete="new-password"
+-                   class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2">
++            <div class="relative mt-1">
++                <input id="password_confirmation" name="password_confirmation" type="password" required autocomplete="new-password"
++                       class="w-full rounded-md border border-slate-300 px-3 py-2 pr-10">
++                <button type="button" data-mostrar-password="password_confirmation" aria-label="Mostrar contraseña" aria-pressed="false"
++                        class="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-slate-800">
++                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
++                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
++                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
++                    </svg>
++                </button>
++            </div>
+         </div>
+ 
+         <button type="submit" class="w-full rounded-md bg-[#1F4E8C] px-4 py-2.5 font-medium text-white hover:bg-[#12263F]">Guardar contraseña</button>
+     </form>
+ </main>
++    @include('partials.ojo-password')
+ </body>
+ </html>
+\ No newline at end of file
+diff --git a/resources/views/configuracion/index.blade.php b/resources/views/configuracion/index.blade.php
+index 82feb3f..a2e4b6e 100644
+--- a/resources/views/configuracion/index.blade.php
++++ b/resources/views/configuracion/index.blade.php
+@@ -32,28 +32,6 @@ class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-
+             </div>
+         </section>
+ 
+-        {{-- 2. Administración de usuarios (solo Administrador) --}}
+-        @can('viewAny', \App\Models\User::class)
+-            @if (Route::has('admin.usuarios.index'))
+-                <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+-                    <div class="flex flex-wrap items-center justify-between gap-4">
+-                        <div>
+-                            <h2 class="text-base font-semibold text-slate-900">Administración de usuarios</h2>
+-                            <p class="mt-1 text-sm text-slate-600">
+-                                Creá cuentas del personal (profesores, preceptores y administradores), asigná roles y restablecé contraseñas.
+-                            </p>
+-                        </div>
+-                        <div class="flex flex-wrap items-center gap-2">
+-                            <a href="{{ route('admin.usuarios.index') }}"
+-                               class="rounded-md bg-[#1F4E8C] px-4 py-2 text-sm font-medium text-white hover:bg-[#12263F]">
+-                                Administrar usuarios
+-                            </a>
+-                        </div>
+-                    </div>
+-                </section>
+-            @endif
+-        @endcan
+-
+         {{-- 2. Personalización de colores de eventos del calendario --}}
+         <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+             <div class="flex flex-wrap items-start justify-between gap-4">
+diff --git a/resources/views/layouts/app.blade.php b/resources/views/layouts/app.blade.php
+index ee4d74a..be0f113 100644
+--- a/resources/views/layouts/app.blade.php
++++ b/resources/views/layouts/app.blade.php
+@@ -71,12 +71,26 @@ class="{{ request()->routeIs('tif.index', 'tif.show') ? $activo : $enlace }}">Re
+                         @endif
+                     @endcan
+ 
++                    @can('viewAny', \App\Models\Tif::class)
++                        @if ($usuarioActual->esAlumno() && Route::has('tif.mio'))
++                            <a href="{{ route('tif.mio') }}"
++                                class="{{ request()->routeIs('tif.create', 'tif.edit') ? $activo : $enlace }}">Mi TIF</a>
++                        @endif
++                    @endcan
++
+                     @can('gestionar', \App\Models\Tif::class)
+                         @if (Route::has('tif.gestion.index'))
+                             <a href="{{ route('tif.gestion.index') }}"
+                                 class="{{ request()->routeIs('tif.gestion.*', 'tif.create', 'tif.edit') ? $activo : $enlace }}">Gestión de TIF</a>
+                         @endif
+                     @endcan
++
++                    @can('viewAny', \App\Models\User::class)
++                        @if (Route::has('admin.usuarios.index'))
++                            <a href="{{ route('admin.usuarios.index') }}"
++                                class="{{ request()->routeIs('admin.usuarios.*') ? $activo : $enlace }}">Usuarios</a>
++                        @endif
++                    @endcan
+                 </div>
+             </div>
+ 
+@@ -228,15 +242,6 @@ class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">
+                                 </a>
+                             @endif
+ 
+-                            @can('viewAny', \App\Models\User::class)
+-                                @if (Route::has('admin.usuarios.index'))
+-                                    <a href="{{ route('admin.usuarios.index') }}"
+-                                        class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">
+-                                        Administración de usuarios
+-                                    </a>
+-                                @endif
+-                            @endcan
+-
+                             <a href="{{ route('password.cambiar') }}"
+                                 class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">
+                                 Cambiar contraseña
+diff --git a/resources/views/partials/ojo-password.blade.php b/resources/views/partials/ojo-password.blade.php
+new file mode 100644
+index 0000000..afb8f5c
+--- /dev/null
++++ b/resources/views/partials/ojo-password.blade.php
+@@ -0,0 +1,12 @@
++<script>
++    document.querySelectorAll('[data-mostrar-password]').forEach(function (boton) {
++        boton.addEventListener('click', function () {
++            var campo = document.getElementById(boton.dataset.mostrarPassword);
++            var mostrar = campo.type === 'password';
++
++            campo.type = mostrar ? 'text' : 'password';
++            boton.setAttribute('aria-pressed', mostrar ? 'true' : 'false');
++            boton.setAttribute('aria-label', mostrar ? 'Ocultar contraseña' : 'Mostrar contraseña');
++        });
++    });
++</script>
+diff --git a/routes/modulo4.php b/routes/modulo4.php
+index 4e347b0..a0429d8 100644
+--- a/routes/modulo4.php
++++ b/routes/modulo4.php
+@@ -15,6 +15,7 @@
+     ->prefix('tif')->name('tif.')->group(function () {
+         // SCRUM-39 y SCRUM-40 · Gestión y revisión (antes de /{tif} para no chocar).
+         Route::get('/gestion', [GestionTifController::class, 'index'])->name('gestion.index');
++        Route::get('/mi-tif', [GestionTifController::class, 'miTif'])->name('mio');
+         Route::get('/crear', [GestionTifController::class, 'create'])->name('create');
+         Route::post('/', [GestionTifController::class, 'store'])->name('store');
+         Route::get('/{tif}/editar', [GestionTifController::class, 'edit'])->whereNumber('tif')->name('edit');
+diff --git a/tests/Feature/AjustesRapidosTest.php b/tests/Feature/AjustesRapidosTest.php
+new file mode 100644
+index 0000000..c9e5764
+--- /dev/null
++++ b/tests/Feature/AjustesRapidosTest.php
+@@ -0,0 +1,80 @@
++<?php
++
++namespace Tests\Feature;
++
++use App\Enums\AnioCursada;
++use App\Enums\Rol;
++use App\Models\Tif;
++use App\Models\User;
++use Database\Seeders\RolSeeder;
++use Illuminate\Foundation\Testing\RefreshDatabase;
++use Tests\TestCase;
++
++/** Ajustes de usabilidad: ojo en contraseñas, enlaces en la barra lateral y un TIF por alumno. */
++class AjustesRapidosTest extends TestCase
++{
++    use RefreshDatabase;
++
++    protected function setUp(): void
++    {
++        parent::setUp();
++        $this->seed(RolSeeder::class);
++    }
++
++    public function test_el_login_tiene_el_boton_para_ver_la_contrasena(): void
++    {
++        $this->get(route('login'))
++            ->assertOk()
++            ->assertSee('data-mostrar-password="password"', false);
++    }
++
++    public function test_el_registro_tiene_el_boton_para_ver_la_contrasena(): void
++    {
++        $this->get(route('registro.create'))
++            ->assertOk()
++            ->assertSee('data-mostrar-password="password_confirmation"', false);
++    }
++
++    public function test_la_administracion_de_usuarios_esta_en_la_barra_lateral_solo_para_administracion(): void
++    {
++        $administrador = User::factory()->conRol(Rol::Administrador)->create();
++        $profesor = User::factory()->conRol(Rol::Profesor)->create();
++
++        $this->actingAs($administrador)->get(route('inicio'))
++            ->assertOk()
++            ->assertSee('href="'.route('admin.usuarios.index').'"', false);
++
++        $this->actingAs($profesor)->get(route('inicio'))
++            ->assertOk()
++            ->assertDontSee('href="'.route('admin.usuarios.index').'"', false);
++    }
++
++    public function test_un_alumno_de_segundo_con_tif_no_puede_subir_otro(): void
++    {
++        $alumno = User::factory()->alumno(AnioCursada::Segundo)->create();
++        Tif::factory()->create(['creado_por' => $alumno->id]);
++
++        $this->actingAs($alumno)->get(route('tif.create'))->assertForbidden();
++        $this->actingAs($alumno)->post(route('tif.store'), [])->assertForbidden();
++        $this->assertDatabaseCount('tifs', 1);
++    }
++
++    public function test_mi_tif_lleva_al_trabajo_del_alumno_o_a_la_carga(): void
++    {
++        $alumno = User::factory()->alumno(AnioCursada::Segundo)->create();
++
++        $this->actingAs($alumno)->get(route('tif.mio'))->assertRedirect(route('tif.create'));
++
++        $tif = Tif::factory()->create(['creado_por' => $alumno->id]);
++
++        $this->actingAs($alumno)->get(route('tif.mio'))
++            ->assertRedirect(route('tif.show', ['tif' => $tif, 'desde' => 'gestion']));
++    }
++
++    public function test_mi_tif_no_esta_disponible_para_personal(): void
++    {
++        $this->actingAs(User::factory()->conRol(Rol::Administrador)->create())
++            ->get(route('tif.mio'))
++            ->assertForbidden();
++    }
++}
+diff --git a/tests/Feature/CalendarioEventosTest.php b/tests/Feature/CalendarioEventosTest.php
+index e1c1bfe..37c0e72 100644
+--- a/tests/Feature/CalendarioEventosTest.php
++++ b/tests/Feature/CalendarioEventosTest.php
+@@ -253,7 +253,6 @@ public function test_configuracion_permite_personalizar_y_restablecer_colores_de
+         $this->actingAs($admin)
+             ->get('/configuracion')
+             ->assertOk()
+-            ->assertSee('Administración de usuarios')
+             ->assertSee('Personalización de colores de eventos')
+             ->assertSee('Cambiar contraseña')
+             ->assertSee('Cerrar sesión');
+-- 
+2.43.0
+
