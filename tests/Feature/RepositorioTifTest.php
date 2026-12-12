@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AnioCursada;
 use App\Enums\EstadoTif;
 use App\Enums\Rol;
 use App\Models\Tecnologia;
@@ -22,10 +23,11 @@ class RepositorioTifTest extends TestCase
         $this->seed(RolSeeder::class);
     }
 
-    private function usuario(Rol $rol): User
+    /** Los alumnos de prueba son de segundo año, salvo que se pida otro. */
+    private function usuario(Rol $rol, AnioCursada $anio = AnioCursada::Segundo): User
     {
         return $rol === Rol::Alumno
-            ? User::factory()->alumno()->create()
+            ? User::factory()->alumno($anio)->create()
             : User::factory()->conRol($rol)->create();
     }
 
@@ -54,19 +56,28 @@ class RepositorioTifTest extends TestCase
         $this->get(route('tif.index'))->assertRedirect(route('login'));
     }
 
-    public function test_alumnos_y_profesores_ven_solo_los_tif_publicados(): void
+    public function test_alumnos_de_segundo_y_profesores_ven_solo_los_tif_publicados(): void
     {
         Tif::factory()->publicado()->create(['titulo' => 'Trabajo Publicado']);
         Tif::factory()->create(['titulo' => 'Trabajo Pendiente']);
         Tif::factory()->rechazado()->create(['titulo' => 'Trabajo Rechazado']);
 
-        foreach ([Rol::Alumno, Rol::Profesor] as $rol) {
-            $this->actingAs($this->usuario($rol))->get(route('tif.index'))
+        foreach ([$this->usuario(Rol::Alumno), $this->usuario(Rol::Profesor)] as $usuario) {
+            $this->actingAs($usuario)->get(route('tif.index'))
                 ->assertOk()
                 ->assertSee('Trabajo Publicado')
                 ->assertDontSee('Trabajo Pendiente')
                 ->assertDontSee('Trabajo Rechazado');
         }
+    }
+
+    public function test_el_repositorio_no_se_muestra_a_alumnos_de_primero_ni_a_personal(): void
+    {
+        Tif::factory()->publicado()->create(['titulo' => 'Trabajo Publicado']);
+
+        $this->actingAs($this->usuario(Rol::Alumno, AnioCursada::Primero))->get(route('tif.index'))->assertForbidden();
+        $this->actingAs($this->usuario(Rol::Administrador))->get(route('tif.index'))->assertForbidden();
+        $this->actingAs($this->usuario(Rol::Preceptor))->get(route('tif.index'))->assertForbidden();
     }
 
     public function test_sin_trabajos_publicados_se_muestra_un_mensaje(): void
@@ -157,7 +168,7 @@ class RepositorioTifTest extends TestCase
             ->assertSee('href="https://github.com/eleven/turnos"', false)
             ->assertSee('No hay enlace registrado')
             ->assertSee(route('tif.index', ['q' => 'turnos']), false)
-            ->assertDontSee('Gestión');
+            ->assertDontSee('Revisión');
     }
 
     public function test_la_ficha_tolera_campos_vacios_y_no_enlaza_direcciones_invalidas(): void
@@ -177,35 +188,47 @@ class RepositorioTifTest extends TestCase
             ->assertDontSee('javascript:alert(1)', false);
     }
 
-    public function test_un_tif_no_publicado_no_se_puede_consultar(): void
+    public function test_un_tif_no_publicado_solo_lo_ven_su_autor_y_los_profesores(): void
+    {
+        $autor = $this->usuario(Rol::Alumno);
+        $tif = Tif::factory()->create(['creado_por' => $autor->id]);
+
+        $this->actingAs($autor)->get(route('tif.show', ['tif' => $tif]))->assertOk()->assertSee('Pendiente de revisión');
+        $this->actingAs($this->usuario(Rol::Profesor))->get(route('tif.show', ['tif' => $tif]))->assertOk();
+        $this->actingAs($this->usuario(Rol::Alumno))->get(route('tif.show', ['tif' => $tif]))->assertForbidden();
+        $this->actingAs($this->usuario(Rol::Administrador))->get(route('tif.show', ['tif' => $tif]))->assertForbidden();
+        $this->actingAs($this->usuario(Rol::Alumno))->get(route('tif.show', ['tif' => Tif::factory()->rechazado()->create()]))
+            ->assertForbidden();
+    }
+
+    // ------------------------------------------- SCRUM-39 · Carga y corrección por el alumno
+
+    public function test_alumno_de_segundo_sube_su_tif_y_queda_pendiente(): void
     {
         $alumno = $this->usuario(Rol::Alumno);
 
-        foreach ([Tif::factory()->create(), Tif::factory()->rechazado()->create()] as $tif) {
-            $this->actingAs($alumno)->get(route('tif.show', ['tif' => $tif]))->assertForbidden();
-        }
-    }
-
-    // ------------------------------------------- SCRUM-39 · Registro y edición
-
-    public function test_preceptoria_registra_un_tif_que_queda_pendiente(): void
-    {
-        $preceptor = $this->usuario(Rol::Preceptor);
-
-        $this->actingAs($preceptor)->post(route('tif.store'), $this->datosValidos())
+        $this->actingAs($alumno)->post(route('tif.store'), $this->datosValidos())
             ->assertRedirect()
             ->assertSessionHasNoErrors();
 
         $tif = Tif::firstOrFail();
         $this->assertSame(EstadoTif::Pendiente, $tif->estado);
-        $this->assertSame($preceptor->id, $tif->creado_por);
+        $this->assertSame($alumno->id, $tif->creado_por);
         $this->assertNull($tif->documentacion_url);
         $this->assertSame(['Laravel', 'MySQL'], $tif->tecnologias->pluck('nombre')->all());
     }
 
+    public function test_solo_alumnos_de_segundo_suben_un_tif(): void
+    {
+        $this->actingAs($this->usuario(Rol::Alumno, AnioCursada::Primero))->get(route('tif.create'))->assertForbidden();
+        $this->actingAs($this->usuario(Rol::Alumno, AnioCursada::Primero))->post(route('tif.store'), $this->datosValidos())
+            ->assertForbidden();
+        $this->assertDatabaseCount('tifs', 0);
+    }
+
     public function test_valida_los_campos_obligatorios_y_los_enlaces(): void
     {
-        $this->actingAs($this->usuario(Rol::Administrador))
+        $this->actingAs($this->usuario(Rol::Alumno))
             ->post(route('tif.store'), $this->datosValidos([
                 'titulo' => '',
                 'integrantes' => " \n ",
@@ -217,78 +240,115 @@ class RepositorioTifTest extends TestCase
         $this->assertDatabaseCount('tifs', 0);
     }
 
-    public function test_los_cambios_se_reflejan_en_la_ficha(): void
+    public function test_el_autor_corrige_su_tif_pendiente_y_se_refleja_en_la_ficha(): void
     {
-        $admin = $this->usuario(Rol::Administrador);
-        $tif = Tif::factory()->publicado()->create();
+        $autor = $this->usuario(Rol::Alumno);
+        $tif = Tif::factory()->create(['creado_por' => $autor->id]);
 
-        $this->actingAs($admin)->put(route('tif.update', ['tif' => $tif]), $this->datosValidos(['titulo' => 'Título corregido']))
+        $this->actingAs($autor)->put(route('tif.update', ['tif' => $tif]), $this->datosValidos(['titulo' => 'Título corregido']))
             ->assertRedirect(route('tif.show', ['tif' => $tif, 'desde' => 'gestion']));
 
-        $this->assertSame(EstadoTif::Publicado, $tif->fresh()->estado);
-        $this->actingAs($this->usuario(Rol::Alumno))->get(route('tif.show', ['tif' => $tif]))->assertSee('Título corregido');
+        $this->assertSame('Título corregido', $tif->fresh()->titulo);
+        $this->actingAs($this->usuario(Rol::Profesor))->get(route('tif.show', ['tif' => $tif]))->assertSee('Título corregido');
     }
 
     public function test_corregir_un_tif_rechazado_lo_vuelve_a_dejar_pendiente(): void
     {
-        $tif = Tif::factory()->rechazado()->create();
+        $autor = $this->usuario(Rol::Alumno);
+        $tif = Tif::factory()->rechazado()->create(['creado_por' => $autor->id]);
 
-        $this->actingAs($this->usuario(Rol::Preceptor))->put(route('tif.update', ['tif' => $tif]), $this->datosValidos());
+        $this->actingAs($autor)->put(route('tif.update', ['tif' => $tif]), $this->datosValidos());
 
         $tif->refresh();
         $this->assertSame(EstadoTif::Pendiente, $tif->estado);
         $this->assertNull($tif->motivo_rechazo);
     }
 
-    public function test_alumnos_y_profesores_no_pueden_gestionar(): void
+    public function test_nadie_corrige_un_tif_ajeno_ni_uno_ya_publicado(): void
+    {
+        $autor = $this->usuario(Rol::Alumno);
+        $tifAjeno = Tif::factory()->create(['creado_por' => $autor->id]);
+        $tifPublicado = Tif::factory()->publicado()->create(['creado_por' => $autor->id]);
+        $tituloAjeno = $tifAjeno->titulo;
+        $tituloPublicado = $tifPublicado->titulo;
+
+        $this->actingAs($this->usuario(Rol::Alumno))->put(route('tif.update', ['tif' => $tifAjeno]), $this->datosValidos())
+            ->assertForbidden();
+        $this->actingAs($autor)->put(route('tif.update', ['tif' => $tifPublicado]), $this->datosValidos())
+            ->assertForbidden();
+
+        $this->assertSame($tituloAjeno, $tifAjeno->fresh()->titulo);
+        $this->assertSame($tituloPublicado, $tifPublicado->fresh()->titulo);
+    }
+
+    public function test_personal_y_profesores_no_cargan_tifs(): void
     {
         $tif = Tif::factory()->create();
 
-        foreach ([Rol::Alumno, Rol::Profesor] as $rol) {
+        foreach ([Rol::Administrador, Rol::Preceptor, Rol::Profesor] as $rol) {
             $usuario = $this->usuario($rol);
-            $this->actingAs($usuario)->get(route('tif.gestion.index'))->assertForbidden();
             $this->actingAs($usuario)->get(route('tif.create'))->assertForbidden();
             $this->actingAs($usuario)->post(route('tif.store'), $this->datosValidos())->assertForbidden();
-            $this->actingAs($usuario)->get(route('tif.edit', ['tif' => $tif]))->assertForbidden();
             $this->actingAs($usuario)->put(route('tif.update', ['tif' => $tif]), $this->datosValidos())->assertForbidden();
         }
 
         $this->assertDatabaseCount('tifs', 1);
     }
 
-    // --------------------------------------------------- SCRUM-40 · Revisión
+    // --------------------------------------------------- SCRUM-40 · Revisión por profesores
 
-    public function test_administracion_ve_los_pendientes_y_los_aprueba(): void
+    public function test_solo_profesores_acceden_a_la_bandeja_de_revision(): void
     {
-        $admin = $this->usuario(Rol::Administrador);
+        $this->actingAs($this->usuario(Rol::Alumno))->get(route('tif.gestion.index'))->assertForbidden();
+        $this->actingAs($this->usuario(Rol::Administrador))->get(route('tif.gestion.index'))->assertForbidden();
+        $this->actingAs($this->usuario(Rol::Preceptor))->get(route('tif.gestion.index'))->assertForbidden();
+        $this->actingAs($this->usuario(Rol::Profesor))->get(route('tif.gestion.index'))->assertOk();
+    }
+
+    public function test_el_profesor_ve_los_pendientes_y_aprueba_que_pasa_al_repositorio(): void
+    {
+        $profesor = $this->usuario(Rol::Profesor);
         $tif = Tif::factory()->create(['titulo' => 'Para revisar']);
 
-        $this->actingAs($admin)->get(route('tif.gestion.index', ['estado' => 'pendiente']))
+        $this->actingAs($profesor)->get(route('tif.gestion.index', ['estado' => 'pendiente']))
             ->assertOk()->assertSee('Para revisar');
 
-        $this->actingAs($admin)->post(route('tif.aprobar', ['tif' => $tif]))->assertRedirect();
+        $this->actingAs($profesor)->post(route('tif.aprobar', ['tif' => $tif]))->assertRedirect();
 
         $tif->refresh();
         $this->assertSame(EstadoTif::Publicado, $tif->estado);
-        $this->assertSame($admin->id, $tif->revisado_por);
+        $this->assertSame($profesor->id, $tif->revisado_por);
         $this->actingAs($this->usuario(Rol::Alumno))->get(route('tif.index'))->assertSee('Para revisar');
     }
 
-    public function test_rechazar_exige_motivo_y_saca_el_tif_del_repositorio(): void
+    public function test_el_profesor_rechaza_con_devolucion_y_el_autor_la_ve(): void
     {
-        $admin = $this->usuario(Rol::Administrador);
-        $tif = Tif::factory()->publicado()->create(['titulo' => 'A retirar']);
+        $autor = $this->usuario(Rol::Alumno);
+        $tif = Tif::factory()->create(['creado_por' => $autor->id]);
 
-        $this->actingAs($admin)->post(route('tif.rechazar', ['tif' => $tif]), ['motivo' => ' '])
+        $this->actingAs($this->usuario(Rol::Profesor))->post(route('tif.rechazar', ['tif' => $tif]), ['motivo' => ' '])
             ->assertSessionHasErrors('motivo');
-        $this->assertSame(EstadoTif::Publicado, $tif->fresh()->estado);
 
-        $this->actingAs($admin)->post(route('tif.rechazar', ['tif' => $tif]), ['motivo' => 'Enlaces caídos.'])
+        $this->actingAs($this->usuario(Rol::Profesor))
+            ->post(route('tif.rechazar', ['tif' => $tif]), ['motivo' => 'Falta describir la metodología.'])
             ->assertSessionHasNoErrors();
 
         $tif->refresh();
         $this->assertSame(EstadoTif::Rechazado, $tif->estado);
-        $this->assertSame('Enlaces caídos.', $tif->motivo_rechazo);
+        $this->assertSame('Falta describir la metodología.', $tif->motivo_rechazo);
+        $this->actingAs($autor)->get(route('tif.show', ['tif' => $tif]))->assertSee('Falta describir la metodología.');
+    }
+
+    public function test_el_profesor_retira_un_tif_publicado_con_motivo(): void
+    {
+        $profesor = $this->usuario(Rol::Profesor);
+        $tif = Tif::factory()->publicado()->create(['titulo' => 'A retirar']);
+
+        $this->actingAs($profesor)->post(route('tif.rechazar', ['tif' => $tif]), ['motivo' => 'Enlaces caídos.'])
+            ->assertSessionHasNoErrors();
+
+        $tif->refresh();
+        $this->assertSame(EstadoTif::Rechazado, $tif->estado);
         $this->assertNull($tif->publicado_en);
         $this->actingAs($this->usuario(Rol::Alumno))->get(route('tif.index'))->assertDontSee('A retirar');
     }
@@ -297,15 +357,15 @@ class RepositorioTifTest extends TestCase
     {
         $tif = Tif::factory()->rechazado()->create();
 
-        $this->actingAs($this->usuario(Rol::Administrador))->post(route('tif.aprobar', ['tif' => $tif]))->assertForbidden();
+        $this->actingAs($this->usuario(Rol::Profesor))->post(route('tif.aprobar', ['tif' => $tif]))->assertForbidden();
         $this->assertSame(EstadoTif::Rechazado, $tif->fresh()->estado);
     }
 
-    public function test_solo_administracion_revisa(): void
+    public function test_solo_profesores_revisan(): void
     {
         $tif = Tif::factory()->create();
 
-        foreach ([Rol::Alumno, Rol::Profesor, Rol::Preceptor] as $rol) {
+        foreach ([Rol::Alumno, Rol::Administrador, Rol::Preceptor] as $rol) {
             $usuario = $this->usuario($rol);
             $this->actingAs($usuario)->post(route('tif.aprobar', ['tif' => $tif]))->assertForbidden();
             $this->actingAs($usuario)->post(route('tif.rechazar', ['tif' => $tif]), ['motivo' => 'x'])->assertForbidden();

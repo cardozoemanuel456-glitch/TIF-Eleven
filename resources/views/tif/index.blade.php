@@ -12,7 +12,11 @@
         </div>
         @can('gestionar', \App\Models\Tif::class)
             <a href="{{ route('tif.gestion.index') }}"
-               class="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm hover:bg-slate-50">Gestionar TIF</a>
+               class="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm hover:bg-slate-50">Revisar TIF</a>
+        @endcan
+        @can('create', \App\Models\Tif::class)
+            <a href="{{ route('tif.create') }}"
+               class="rounded-md bg-[#1F4E8C] px-4 py-2 text-sm font-medium text-white hover:bg-[#12263F]">Subir mi TIF</a>
         @endcan
     </div>
 
