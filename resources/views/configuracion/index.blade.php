@@ -11,7 +11,28 @@
     </div>
 
     <div class="max-w-4xl space-y-6">
-        {{-- 1. Administración de usuarios (solo Administrador) --}}
+        {{-- 1. Tema de la interfaz --}}
+        <section x-data="{ tema: window.ElevenTema ? window.ElevenTema.obtener() : 'sistema' }"
+                 @eleven:tema-cambiado.window="tema = $event.detail.modo"
+                 class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-6 py-4 shadow-sm">
+            <div>
+                <h2 class="text-base font-semibold text-slate-900">Tema de la interfaz</h2>
+                <p class="mt-0.5 text-sm text-slate-600">Elegí modo claro, oscuro o automático según el tema de tu dispositivo.</p>
+            </div>
+            <div>
+                <label for="selector-tema-config" class="sr-only">Tema de la interfaz</label>
+                <select id="selector-tema-config"
+                        x-model="tema"
+                        @change="window.ElevenTema && window.ElevenTema.aplicar($event.target.value)"
+                        class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800">
+                    <option value="sistema">Según dispositivo</option>
+                    <option value="claro">Claro</option>
+                    <option value="oscuro">Oscuro</option>
+                </select>
+            </div>
+        </section>
+
+        {{-- 2. Administración de usuarios (solo Administrador) --}}
         @can('viewAny', \App\Models\User::class)
             @if (Route::has('admin.usuarios.index'))
                 <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">

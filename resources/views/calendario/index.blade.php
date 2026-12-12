@@ -43,6 +43,31 @@
         .fc .fc-list-event {
             cursor: pointer;
         }
+        html.dark .fc {
+            --fc-border-color: #334155;
+            --fc-page-bg-color: #1e293b;
+            --fc-neutral-bg-color: #0f172a;
+            --fc-list-event-hover-bg-color: #334155;
+            --fc-button-bg-color: #0f172a;
+            --fc-button-border-color: #475569;
+            --fc-button-text-color: #e2e8f0;
+            --fc-button-hover-bg-color: #334155;
+            --fc-button-hover-border-color: #64748b;
+            --fc-button-active-bg-color: #1F4E8C;
+            --fc-button-active-border-color: #1F4E8C;
+            --fc-today-bg-color: rgba(37, 99, 235, 0.18);
+        }
+        html.dark .fc .fc-toolbar-title,
+        html.dark .fc .fc-col-header-cell-cushion,
+        html.dark .fc .fc-daygrid-day-number,
+        html.dark .fc .fc-list-day-text,
+        html.dark .fc .fc-list-day-side-text {
+            color: #e2e8f0;
+        }
+        html.dark .fc .fc-theme-standard .fc-list-day-cushion,
+        html.dark .fc-theme-standard .fc-list-day-cushion {
+            background-color: #0f172a;
+        }
     </style>
 @endpush
 

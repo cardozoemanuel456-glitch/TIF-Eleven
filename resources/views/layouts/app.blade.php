@@ -5,8 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('titulo', 'Eleven')</title>
-    {{-- Tailwind por CDN, igual que el prototipo. En producción conviene compilarlo con Vite. --}}
-    <script src="https://cdn.tailwindcss.com"></script>
+    @include('partials.tema-head')
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
     <style>
         [x-cloak] {
@@ -185,7 +184,9 @@
                 @endif
 
                 {{-- Apartado de Configuración con símbolo de engranaje en la esquina --}}
-                <div x-data="{ abierto: false }" class="relative">
+                <div x-data="{ abierto: false, tema: window.ElevenTema ? window.ElevenTema.obtener() : 'sistema' }"
+                    @eleven:tema-cambiado.window="tema = $event.detail.modo"
+                    class="relative">
                     <button type="button" @click="abierto = !abierto" @keydown.escape.window="abierto = false"
                         aria-label="Configuración" title="Configuración"
                         class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium transition {{ request()->routeIs('configuracion.*', 'admin.usuarios.*', 'password.*') ? 'border-[#1F4E8C] bg-[#1F4E8C] text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50' }}">
@@ -205,6 +206,18 @@
                             <p class="truncate text-sm font-semibold text-slate-900">
                                 {{ $usuarioActual->nombreCompleto() }}</p>
                             <p class="text-xs text-slate-500">{{ $usuarioActual->role?->nombre?->etiqueta() }}</p>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-2">
+                            <label for="selector-tema-menu" class="text-xs font-medium text-slate-600">Tema</label>
+                            <select id="selector-tema-menu"
+                                x-model="tema"
+                                @change="window.ElevenTema && window.ElevenTema.aplicar($event.target.value)"
+                                class="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800">
+                                <option value="sistema">Según dispositivo</option>
+                                <option value="claro">Claro</option>
+                                <option value="oscuro">Oscuro</option>
+                            </select>
                         </div>
 
                         <div class="py-1">
