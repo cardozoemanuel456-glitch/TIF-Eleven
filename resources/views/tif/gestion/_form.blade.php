@@ -48,13 +48,53 @@
     @error('tecnologias') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
 </div>
 
-<div>
-    <label for="palabras_clave" class="block text-sm font-medium">Palabras clave</label>
-    <input id="palabras_clave" name="palabras_clave" type="text" maxlength="300" value="{{ old('palabras_clave', $tif->palabras_clave) }}"
-           class="{{ $campo }}" placeholder="gestión escolar, asistencia">
-    <p class="{{ $ayuda }}">Separadas por comas. Ayudan a encontrar el trabajo en la búsqueda.</p>
+<div x-data="etiquetasPalabrasClave(@js(old('palabras_clave', $tif->palabras_clave)))">
+    <label for="palabras_clave_nueva" class="block text-sm font-medium">Palabras clave</label>
+    <div class="mt-1 flex flex-wrap items-center gap-2 rounded-md border border-slate-300 bg-white px-2 py-2 focus-within:border-[#1F4E8C]">
+        <template x-for="(etiqueta, indice) in etiquetas" :key="etiqueta + indice">
+            <span class="inline-flex items-center gap-1 rounded-full bg-slate-200 px-3 py-1 text-sm text-slate-800">
+                <span x-text="etiqueta"></span>
+                <button type="button" @click="quitar(indice)" aria-label="Quitar palabra clave"
+                        class="rounded-full px-1 text-slate-500 hover:text-slate-900">&times;</button>
+            </span>
+        </template>
+        <input id="palabras_clave_nueva" type="text" x-model="nueva" maxlength="60"
+               @keydown.enter.prevent="agregar()"
+               @keydown="if ($event.key === ',') { $event.preventDefault(); agregar(); } if ($event.key === 'Backspace') { borrarUltimaSiVacia(); }"
+               class="min-w-[10rem] flex-1 border-0 p-1 text-sm focus:ring-0" placeholder="Escribí y presioná Enter">
+    </div>
+    <input type="hidden" name="palabras_clave" :value="etiquetas.join(', ')">
+    <p class="{{ $ayuda }}">Una por una: escribí cada palabra y presioná Enter. Ayudan a encontrar el trabajo en la búsqueda.</p>
     @error('palabras_clave') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
 </div>
+
+<script>
+    document.addEventListener('alpine:init', function () {
+        Alpine.data('etiquetasPalabrasClave', function (inicial) {
+            return {
+                etiquetas: (inicial || '').split(',').map(function (etiqueta) { return etiqueta.trim(); }).filter(function (etiqueta) { return etiqueta !== ''; }),
+                nueva: '',
+                agregar() {
+                    var valor = this.nueva.trim();
+                    var repetida = this.etiquetas.some(function (etiqueta) { return etiqueta.toLowerCase() === valor.toLowerCase(); });
+
+                    if (valor !== '' && ! repetida) {
+                        this.etiquetas.push(valor);
+                    }
+                    this.nueva = '';
+                },
+                quitar(indice) {
+                    this.etiquetas.splice(indice, 1);
+                },
+                borrarUltimaSiVacia() {
+                    if (this.nueva === '' && this.etiquetas.length > 0) {
+                        this.etiquetas.pop();
+                    }
+                },
+            };
+        });
+    });
+</script>
 
 <div class="grid gap-4 sm:grid-cols-2">
     <div>
