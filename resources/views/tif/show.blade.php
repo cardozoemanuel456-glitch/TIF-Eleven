@@ -25,7 +25,7 @@
                 {{ $tif->cohorte ? 'Cohorte '.$tif->cohorte : 'Cohorte sin registrar' }}
             </p>
         </div>
-        @can('gestionar', \App\Models\Tif::class)
+        @can('seguimiento', $tif)
             <span class="rounded-full px-2.5 py-1 text-xs font-medium {{ $tif->estado->color() }}">{{ $tif->estado->etiqueta() }}</span>
         @endcan
     </div>
@@ -112,10 +112,10 @@
                 </dl>
             </section>
 
-            {{-- SCRUM-39 y SCRUM-40 · Solo quien gestiona el repositorio ve este panel. --}}
-            @can('gestionar', \App\Models\Tif::class)
+            {{-- Su autor y los profesores ven este panel: estado, devolución y acciones. --}}
+            @can('seguimiento', $tif)
                 <section class="rounded-xl border border-slate-200 bg-white p-5">
-                    <h2 class="mb-3 font-semibold">Gestión</h2>
+                    <h2 class="mb-3 font-semibold">Revisión</h2>
                     <div class="space-y-3 text-sm">
                         @if ($tif->revisado_en)
                             <p class="text-slate-600">
@@ -161,7 +161,7 @@
 
                         @if ($tif->estado === \App\Enums\EstadoTif::Pendiente)
                             @cannot('revisar', \App\Models\Tif::class)
-                                <p class="text-xs text-slate-600">Administración debe aprobarlo para que se publique.</p>
+                                <p class="text-xs text-slate-600">Un profesor debe revisarlo para que se publique.</p>
                             @endcannot
                         @endif
                     </div>
