@@ -582,10 +582,10 @@ index a0429d8..1a66e26 100644
          Route::get('/{tif}', [TifController::class, 'show'])->whereNumber('tif')->name('show');
 diff --git a/tests/Feature/SolicitudEdicionTifTest.php b/tests/Feature/SolicitudEdicionTifTest.php
 new file mode 100644
-index 0000000..f7b505b
+index 0000000..708de1d
 --- /dev/null
 +++ b/tests/Feature/SolicitudEdicionTifTest.php
-@@ -0,0 +1,224 @@
+@@ -0,0 +1,227 @@
 +<?php
 +
 +namespace Tests\Feature;
@@ -725,10 +725,13 @@ index 0000000..f7b505b
 +        $this->assertSame(EstadoTif::Pendiente, $tif->estado);
 +        $this->assertSame(EstadoSolicitudEdicion::Usada, SolicitudEdicionTif::where('tif_id', $tif->id)->first()->estado);
 +
++        $this->actingAs($this->profesor())->post(route('tif.aprobar', ['tif' => $tif]))->assertRedirect();
++
 +        $this->actingAs($autor)->get(route('tif.edit', ['tif' => $tif]))->assertForbidden();
 +        $this->actingAs($autor)
 +            ->put(route('tif.update', ['tif' => $tif]), $this->datosValidos(['titulo' => 'Otra vez']))
 +            ->assertForbidden();
++        $this->assertSame('Título nuevo', $tif->fresh()->titulo);
 +    }
 +
 +    public function test_sin_aprobacion_el_alumno_no_puede_editar_un_tif_publicado(): void
