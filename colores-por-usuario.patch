@@ -1,0 +1,231 @@
+diff --git a/app/Enums/TipoEvento.php b/app/Enums/TipoEvento.php
+index 7ff6563..27e1c91 100644
+--- a/app/Enums/TipoEvento.php
++++ b/app/Enums/TipoEvento.php
+@@ -2,12 +2,13 @@
+ 
+ namespace App\Enums;
+ 
+-use Illuminate\Support\Facades\Cache;
++use App\Models\User;
++use Illuminate\Support\Facades\Auth;
+ 
+ /**
+  * Tipos de evento del calendario académico (M2-01 y M2-03).
+  * Cada tipo define su color por defecto (leyenda establecida) y admite
+- * personalización desde el apartado de Configuración.
++ * personalización por usuario desde el apartado de Configuración.
+  */
+ enum TipoEvento: string
+ {
+@@ -19,8 +20,6 @@ enum TipoEvento: string
+     case MesaExamen = 'mesa_examen';
+     case Otro = 'otro';
+ 
+-    public const CACHE_KEY_COLORES = 'eleven.colores_eventos';
+-
+     public function etiqueta(): string
+     {
+         return match ($this) {
+@@ -47,11 +46,15 @@ public function colorPorDefecto(): string
+         };
+     }
+ 
+-    public function color(): string
++    /**
++     * Color del tipo para el usuario dado, o para quien tiene la sesión si no se indica.
++     * Sin color elegido, o con uno inválido, se usa el de la leyenda establecida.
++     */
++    public function color(?User $usuario = null): string
+     {
+-        $personalizados = Cache::get(self::CACHE_KEY_COLORES, []);
++        $personalizados = self::coloresDe($usuario);
+ 
+-        if (is_array($personalizados) && isset($personalizados[$this->value])) {
++        if (isset($personalizados[$this->value])) {
+             $candidato = (string) $personalizados[$this->value];
+             if (preg_match('/^#[0-9A-Fa-f]{6}$/', $candidato) === 1) {
+                 return strtoupper($candidato);
+@@ -61,11 +64,20 @@ public function color(): string
+         return $this->colorPorDefecto();
+     }
+ 
+-    public static function usaColoresPersonalizados(): bool
++    public static function usaColoresPersonalizados(?User $usuario = null): bool
++    {
++        return self::coloresDe($usuario) !== [];
++    }
++
++    /**
++     * @return array<string, mixed>
++     */
++    private static function coloresDe(?User $usuario): array
+     {
+-        $personalizados = Cache::get(self::CACHE_KEY_COLORES, []);
++        $usuario ??= Auth::user();
++        $personalizados = $usuario?->colores_eventos;
+ 
+-        return is_array($personalizados) && $personalizados !== [];
++        return is_array($personalizados) ? $personalizados : [];
+     }
+ 
+     public function clasesBadge(): string
+diff --git a/app/Http/Controllers/ConfiguracionController.php b/app/Http/Controllers/ConfiguracionController.php
+index e1187c8..bea2b83 100644
+--- a/app/Http/Controllers/ConfiguracionController.php
++++ b/app/Http/Controllers/ConfiguracionController.php
+@@ -5,7 +5,6 @@
+ use App\Enums\TipoEvento;
+ use Illuminate\Http\RedirectResponse;
+ use Illuminate\Http\Request;
+-use Illuminate\Support\Facades\Cache;
+ use Illuminate\View\View;
+ 
+ class ConfiguracionController extends Controller
+@@ -15,7 +14,7 @@ public function index(Request $request): View
+         return view('configuracion.index', [
+             'usuario' => $request->user()->loadMissing('role'),
+             'tiposEvento' => TipoEvento::cases(),
+-            'usaColoresPersonalizados' => TipoEvento::usaColoresPersonalizados(),
++            'usaColoresPersonalizados' => TipoEvento::usaColoresPersonalizados($request->user()),
+         ]);
+     }
+ 
+@@ -38,17 +37,17 @@ public function actualizarColoresEventos(Request $request): RedirectResponse
+             $colores[$tipo->value] = strtoupper((string) $validados['colores'][$tipo->value]);
+         }
+ 
+-        Cache::forever(TipoEvento::CACHE_KEY_COLORES, $colores);
++        $request->user()->forceFill(['colores_eventos' => $colores])->save();
+ 
+         return redirect()->route('configuracion.index')
+-            ->with('estado', 'Se guardó la personalización de colores para los eventos del calendario.');
++            ->with('estado', 'Se guardaron tus colores para los eventos del calendario.');
+     }
+ 
+-    public function restablecerColoresEventos(): RedirectResponse
++    public function restablecerColoresEventos(Request $request): RedirectResponse
+     {
+-        Cache::forget(TipoEvento::CACHE_KEY_COLORES);
++        $request->user()->forceFill(['colores_eventos' => null])->save();
+ 
+         return redirect()->route('configuracion.index')
+-            ->with('estado', 'Se restablecieron los colores de la leyenda original del calendario.');
++            ->with('estado', 'Se restablecieron tus colores a la leyenda original del calendario.');
+     }
+ }
+diff --git a/app/Models/User.php b/app/Models/User.php
+index dddec87..e0c0634 100644
+--- a/app/Models/User.php
++++ b/app/Models/User.php
+@@ -48,6 +48,7 @@ protected function casts(): array
+             'anio_cursada' => AnioCursada::class,
+             'debe_cambiar_password' => 'boolean',
+             'notificar_email' => 'boolean',
++            'colores_eventos' => 'array',
+             'aprobado_en' => 'datetime',
+             'anonimizado_en' => 'datetime',
+         ];
+diff --git a/database/migrations/2026_12_13_000002_add_colores_eventos_to_users_table.php b/database/migrations/2026_12_13_000002_add_colores_eventos_to_users_table.php
+new file mode 100644
+index 0000000..d8d7dbd
+--- /dev/null
++++ b/database/migrations/2026_12_13_000002_add_colores_eventos_to_users_table.php
+@@ -0,0 +1,25 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++/**
++ * Colores de los eventos del calendario elegidos por cada usuario (M2-03).
++ */
++return new class extends Migration
++{
++    public function up(): void
++    {
++        Schema::table('users', function (Blueprint $table) {
++            $table->json('colores_eventos')->nullable()->after('notificar_email');
++        });
++    }
++
++    public function down(): void
++    {
++        Schema::table('users', function (Blueprint $table) {
++            $table->dropColumn('colores_eventos');
++        });
++    }
++};
+diff --git a/resources/views/configuracion/index.blade.php b/resources/views/configuracion/index.blade.php
+index a2e4b6e..cb6254c 100644
+--- a/resources/views/configuracion/index.blade.php
++++ b/resources/views/configuracion/index.blade.php
+@@ -38,7 +38,7 @@ class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-
+                 <div>
+                     <h2 class="text-base font-semibold text-slate-900">Personalización de colores de eventos</h2>
+                     <p class="mt-1 text-sm text-slate-600">
+-                        Elegí colores personalizados para distinguir cada tipo de evento en el calendario si preferís no usar la leyenda establecida por defecto.
++                        Elegí tus colores para distinguir cada tipo de evento en el calendario. Solo cambian para tu cuenta; el resto de los usuarios sigue viendo los suyos.
+                     </p>
+                 </div>
+                 <span class="rounded-full px-3 py-1 text-xs font-medium {{ $usaColoresPersonalizados ? 'bg-blue-100 text-[#1F4E8C]' : 'bg-slate-100 text-slate-700' }}">
+@@ -62,7 +62,7 @@ class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-
+                             <input id="color-{{ $tipo->value }}"
+                                    type="color"
+                                    name="colores[{{ $tipo->value }}]"
+-                                   value="{{ old('colores.'.$tipo->value, $tipo->color()) }}"
++                                   value="{{ old('colores.'.$tipo->value, $tipo->color($usuario)) }}"
+                                    class="h-9 w-12 cursor-pointer rounded border border-slate-300 bg-white p-0.5">
+                         </div>
+                     @endforeach
+diff --git a/tests/Feature/CalendarioEventosTest.php b/tests/Feature/CalendarioEventosTest.php
+index 37c0e72..0993f37 100644
+--- a/tests/Feature/CalendarioEventosTest.php
++++ b/tests/Feature/CalendarioEventosTest.php
+@@ -266,7 +266,7 @@ public function test_configuracion_permite_personalizar_y_restablecer_colores_de
+             ->put('/configuracion/colores-eventos', ['colores' => $nuevosColores])
+             ->assertRedirect(route('configuracion.index'));
+ 
+-        $this->assertSame('#112233', TipoEvento::Parcial->color());
++        $this->assertSame('#112233', TipoEvento::Parcial->color($admin->fresh()));
+ 
+         $eventosJson = $this->actingAs($admin)
+             ->getJson('/calendario/eventos?start=2026-11-01&end=2026-11-30')
+@@ -279,7 +279,35 @@ public function test_configuracion_permite_personalizar_y_restablecer_colores_de
+             ->delete('/configuracion/colores-eventos')
+             ->assertRedirect(route('configuracion.index'));
+ 
+-        $this->assertSame(TipoEvento::Parcial->colorPorDefecto(), TipoEvento::Parcial->color());
++        $this->assertSame(TipoEvento::Parcial->colorPorDefecto(), TipoEvento::Parcial->color($admin->fresh()));
++    }
++
++    public function test_los_colores_de_eventos_son_de_cada_usuario(): void
++    {
++        $admin = User::factory()->conRol(Rol::Administrador)->create();
++        $preceptor = User::factory()->conRol(Rol::Preceptor)->create();
++
++        Evento::factory()->parcial()->create([
++            'fecha_inicio' => '2026-11-12',
++            'fecha_fin' => '2026-11-12',
++        ]);
++
++        $colores = [];
++        foreach (TipoEvento::cases() as $tipo) {
++            $colores[$tipo->value] = $tipo === TipoEvento::Parcial ? '#112233' : $tipo->colorPorDefecto();
++        }
++
++        $this->actingAs($admin)->put('/configuracion/colores-eventos', ['colores' => $colores])->assertRedirect();
++
++        $propio = $this->actingAs($admin)->getJson('/calendario/eventos?start=2026-11-01&end=2026-11-30')->json();
++        $ajeno = $this->actingAs($preceptor)->getJson('/calendario/eventos?start=2026-11-01&end=2026-11-30')->json();
++
++        $this->assertSame('#112233', $propio[0]['backgroundColor']);
++        $this->assertSame(TipoEvento::Parcial->colorPorDefecto(), $ajeno[0]['backgroundColor']);
++        $this->assertNull($preceptor->fresh()->colores_eventos);
++
++        $this->actingAs($preceptor)->delete('/configuracion/colores-eventos')->assertRedirect();
++        $this->assertSame('#112233', TipoEvento::Parcial->color($admin->fresh()));
+     }
+ 
+     public function test_botones_de_nuevo_evento_y_nuevo_aviso_solo_aparecen_en_sus_vistas_respectivas(): void

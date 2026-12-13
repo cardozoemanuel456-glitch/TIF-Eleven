@@ -1,0 +1,32 @@
+From 79276f1e7c51eedd8a7f02811758cb478a5243e7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 12 Dec 2026 22:36:15 +0000
+Subject: [PATCH] fix(ui): colores de las burbujas de palabras clave en modo
+ oscuro
+
+- Las burbujas usan bg-slate-200 y text-slate-800, que el tema adapta a los dos modos.
+- Antes usaban colores fijos que el modo oscuro dejaba sin contraste.
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
+
+Claude-Session: https://claude.ai/code/session_01AQbhVggcCmohXv2ta89iDQ
+---
+ resources/views/tif/gestion/_form.blade.php | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/resources/views/tif/gestion/_form.blade.php b/resources/views/tif/gestion/_form.blade.php
+index 7202d37..f751259 100644
+--- a/resources/views/tif/gestion/_form.blade.php
++++ b/resources/views/tif/gestion/_form.blade.php
+@@ -52,7 +52,7 @@ class="{{ $campo }}" placeholder="Laravel, MySQL, Tailwind">
+     <label for="palabras_clave_nueva" class="block text-sm font-medium">Palabras clave</label>
+     <div class="mt-1 flex flex-wrap items-center gap-2 rounded-md border border-slate-300 bg-white px-2 py-2 focus-within:border-[#1F4E8C]">
+         <template x-for="(etiqueta, indice) in etiquetas" :key="etiqueta + indice">
+-            <span class="inline-flex items-center gap-1 rounded-full bg-[#E6EEF8] px-3 py-1 text-sm text-[#12263F]">
++            <span class="inline-flex items-center gap-1 rounded-full bg-slate-200 px-3 py-1 text-sm text-slate-800">
+                 <span x-text="etiqueta"></span>
+                 <button type="button" @click="quitar(indice)" aria-label="Quitar palabra clave"
+                         class="rounded-full px-1 text-slate-500 hover:text-slate-900">&times;</button>
+-- 
+2.43.0
+
