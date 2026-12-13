@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Enums\AnioCursada;
+use App\Enums\EstadoSolicitudEdicion;
 use App\Enums\EstadoTif;
 use App\Enums\Rol;
 use App\Models\Tif;
@@ -11,8 +12,9 @@ use App\Models\User;
 /**
  * Permisos del repositorio académico de TIF.
  *  - Carga y corrección: solo alumnos de segundo año, sobre su propio TIF.
+ *  - Edición de un TIF publicado: el autor la pide y un profesor la aprueba o rechaza.
  *  - Consulta: alumnos de segundo año y profesores, solo lo publicado.
- *  - Revisión (aprobar, rechazar o retirar): profesores.
+ *  - Revisión (aprobar, rechazar o retirar, y responder pedidos de edición): profesores.
  * Administración y Preceptoría no cargan ni revisan TIF.
  */
 class TifPolicy
@@ -54,11 +56,33 @@ class TifPolicy
             && ! Tif::where('creado_por', $actor->id)->exists();
     }
 
-    /** Un alumno corrige su TIF mientras esté pendiente o rechazado. */
+    /** Un alumno corrige su TIF mientras esté pendiente o rechazado, o cuando un profesor aprobó su edición. */
     public function update(User $actor, Tif $tif): bool
     {
+        if (! $this->esAutor($actor, $tif)) {
+            return false;
+        }
+
+        return in_array($tif->estado, [EstadoTif::Pendiente, EstadoTif::Rechazado], true)
+            || ($tif->estaPublicado() && $this->edicionAprobada($tif));
+    }
+
+    /** Un publicado solo se edita con permiso: el autor pide la edición y no tiene otro pedido abierto. */
+    public function solicitarEdicion(User $actor, Tif $tif): bool
+    {
         return $this->esAutor($actor, $tif)
-            && in_array($tif->estado, [EstadoTif::Pendiente, EstadoTif::Rechazado], true);
+            && $tif->estaPublicado()
+            && $tif->solicitudEdicionEn(EstadoSolicitudEdicion::Pendiente, EstadoSolicitudEdicion::Aprobada) === null;
+    }
+
+    public function aprobarEdicion(User $actor, Tif $tif): bool
+    {
+        return $this->revisar($actor) && $this->edicionPendiente($tif);
+    }
+
+    public function rechazarEdicion(User $actor, Tif $tif): bool
+    {
+        return $this->revisar($actor) && $this->edicionPendiente($tif);
     }
 
     public function revisar(User $actor): bool
@@ -86,5 +110,15 @@ class TifPolicy
     private function esAutor(User $actor, Tif $tif): bool
     {
         return $tif->creado_por !== null && (int) $tif->creado_por === $actor->id;
+    }
+
+    private function edicionPendiente(Tif $tif): bool
+    {
+        return $tif->solicitudEdicionEn(EstadoSolicitudEdicion::Pendiente) !== null;
+    }
+
+    private function edicionAprobada(Tif $tif): bool
+    {
+        return $tif->solicitudEdicionEn(EstadoSolicitudEdicion::Aprobada) !== null;
     }
 }

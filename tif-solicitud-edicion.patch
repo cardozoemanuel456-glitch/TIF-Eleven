@@ -1,0 +1,812 @@
+diff --git a/app/Enums/EstadoSolicitudEdicion.php b/app/Enums/EstadoSolicitudEdicion.php
+new file mode 100644
+index 0000000..854d11c
+--- /dev/null
++++ b/app/Enums/EstadoSolicitudEdicion.php
+@@ -0,0 +1,25 @@
++<?php
++
++namespace App\Enums;
++
++/**
++ * Ciclo de un pedido de edición de un TIF publicado. Solo puede haber un pedido
++ * abierto (pendiente o aprobado) por TIF. Aprobado, el alumno edita una vez; al guardar, queda usado.
++ */
++enum EstadoSolicitudEdicion: string
++{
++    case Pendiente = 'pendiente';
++    case Aprobada = 'aprobada';
++    case Rechazada = 'rechazada';
++    case Usada = 'usada';
++
++    public function etiqueta(): string
++    {
++        return match ($this) {
++            self::Pendiente => 'Esperando respuesta',
++            self::Aprobada => 'Aprobada',
++            self::Rechazada => 'Rechazada',
++            self::Usada => 'Usada',
++        };
++    }
++}
+diff --git a/app/Http/Controllers/GestionTifController.php b/app/Http/Controllers/GestionTifController.php
+index ce0abe3..3a546f0 100644
+--- a/app/Http/Controllers/GestionTifController.php
++++ b/app/Http/Controllers/GestionTifController.php
+@@ -2,9 +2,12 @@
+ 
+ namespace App\Http\Controllers;
+ 
++use App\Enums\EstadoSolicitudEdicion;
+ use App\Enums\EstadoTif;
+ use App\Http\Requests\Tif\GuardarTifRequest;
++use App\Http\Requests\Tif\RechazarSolicitudEdicionRequest;
+ use App\Http\Requests\Tif\RechazarTifRequest;
++use App\Http\Requests\Tif\SolicitarEdicionTifRequest;
+ use App\Models\Tif;
+ use App\Services\RepositorioTifService;
+ use Illuminate\Database\Eloquent\Builder;
+@@ -46,6 +49,7 @@ public function index(Request $request): View
+         $tifs = Tif::query()
+             ->buscar($q)
+             ->when($estado, fn (Builder $c, EstadoTif $e) => $c->where('estado', $e->value))
++            ->withExists(['solicitudesEdicion as pide_edicion' => fn (Builder $c) => $c->where('estado', EstadoSolicitudEdicion::Pendiente->value)])
+             ->orderByRaw("case estado when 'pendiente' then 0 when 'rechazado' then 1 else 2 end")
+             ->latest('updated_at')
+             ->paginate(15)
+@@ -84,11 +88,11 @@ public function edit(Tif $tif): View
+ 
+     public function update(GuardarTifRequest $request, Tif $tif, RepositorioTifService $servicio): RedirectResponse
+     {
+-        $estabaRechazado = $tif->estado === EstadoTif::Rechazado;
++        $requiereRevision = $tif->estado !== EstadoTif::Pendiente;
+         $servicio->actualizar($tif, $request->datosDelTif(), $request->tecnologias(), $request->user());
+ 
+         return redirect()->route('tif.show', ['tif' => $tif, 'desde' => 'gestion'])
+-            ->with('estado', $estabaRechazado
++            ->with('estado', $requiereRevision
+                 ? 'Se guardaron los cambios y el TIF volvió a quedar pendiente de revisión.'
+                 : 'Se guardaron los cambios del TIF.');
+     }
+@@ -110,4 +114,27 @@ public function rechazar(RechazarTifRequest $request, Tif $tif, RepositorioTifSe
+             ? 'El TIF se retiró del repositorio y quedó como rechazado.'
+             : 'El TIF fue rechazado. El motivo queda registrado en su ficha.');
+     }
++
++    /** El autor de un TIF publicado pide poder editarlo. */
++    public function solicitarEdicion(SolicitarEdicionTifRequest $request, Tif $tif, RepositorioTifService $servicio): RedirectResponse
++    {
++        $servicio->solicitarEdicion($tif, $request->validated('motivo'), $request->user());
++
++        return back()->with('estado', 'Pediste la edición del TIF. Un profesor va a responder tu pedido.');
++    }
++
++    public function aprobarEdicion(Request $request, Tif $tif, RepositorioTifService $servicio): RedirectResponse
++    {
++        Gate::authorize('aprobarEdicion', $tif);
++        $servicio->aprobarEdicion($tif, $request->user());
++
++        return back()->with('estado', 'Aprobaste la edición. El alumno ya puede editar el TIF una vez.');
++    }
++
++    public function rechazarEdicion(RechazarSolicitudEdicionRequest $request, Tif $tif, RepositorioTifService $servicio): RedirectResponse
++    {
++        $servicio->rechazarEdicion($tif, $request->validated('motivo'), $request->user());
++
++        return back()->with('estado', 'Rechazaste el pedido de edición. La devolución quedó en la ficha.');
++    }
+ }
+diff --git a/app/Http/Requests/Tif/RechazarSolicitudEdicionRequest.php b/app/Http/Requests/Tif/RechazarSolicitudEdicionRequest.php
+new file mode 100644
+index 0000000..6df5a77
+--- /dev/null
++++ b/app/Http/Requests/Tif/RechazarSolicitudEdicionRequest.php
+@@ -0,0 +1,32 @@
++<?php
++
++namespace App\Http\Requests\Tif;
++
++use Illuminate\Foundation\Http\FormRequest;
++
++/** Rechazar un pedido de edición exige una devolución para el alumno. */
++class RechazarSolicitudEdicionRequest extends FormRequest
++{
++    public function authorize(): bool
++    {
++        return $this->user()?->can('rechazarEdicion', $this->route('tif')) ?? false;
++    }
++
++    protected function prepareForValidation(): void
++    {
++        $this->merge(['motivo' => trim((string) $this->input('motivo'))]);
++    }
++
++    public function rules(): array
++    {
++        return ['motivo' => ['required', 'string', 'max:1000']];
++    }
++
++    public function messages(): array
++    {
++        return [
++            'motivo.required' => 'Indicá el motivo por el que no se aprueba la edición.',
++            'motivo.max' => 'El motivo no puede superar los :max caracteres.',
++        ];
++    }
++}
+diff --git a/app/Http/Requests/Tif/SolicitarEdicionTifRequest.php b/app/Http/Requests/Tif/SolicitarEdicionTifRequest.php
+new file mode 100644
+index 0000000..d7e76e6
+--- /dev/null
++++ b/app/Http/Requests/Tif/SolicitarEdicionTifRequest.php
+@@ -0,0 +1,32 @@
++<?php
++
++namespace App\Http\Requests\Tif;
++
++use Illuminate\Foundation\Http\FormRequest;
++
++/** El autor de un TIF publicado pide editarlo: debe explicar qué necesita cambiar. */
++class SolicitarEdicionTifRequest extends FormRequest
++{
++    public function authorize(): bool
++    {
++        return $this->user()?->can('solicitarEdicion', $this->route('tif')) ?? false;
++    }
++
++    protected function prepareForValidation(): void
++    {
++        $this->merge(['motivo' => trim((string) $this->input('motivo'))]);
++    }
++
++    public function rules(): array
++    {
++        return ['motivo' => ['required', 'string', 'max:1000']];
++    }
++
++    public function messages(): array
++    {
++        return [
++            'motivo.required' => 'Contá qué necesitás cambiar del TIF.',
++            'motivo.max' => 'El motivo no puede superar los :max caracteres.',
++        ];
++    }
++}
+diff --git a/app/Models/SolicitudEdicionTif.php b/app/Models/SolicitudEdicionTif.php
+new file mode 100644
+index 0000000..e41c322
+--- /dev/null
++++ b/app/Models/SolicitudEdicionTif.php
+@@ -0,0 +1,42 @@
++<?php
++
++namespace App\Models;
++
++use App\Enums\EstadoSolicitudEdicion;
++use Illuminate\Database\Eloquent\Model;
++use Illuminate\Database\Eloquent\Relations\BelongsTo;
++
++/**
++ * Pedido de un alumno para editar su TIF publicado. Lo asigna el servicio, nunca un formulario directo.
++ */
++class SolicitudEdicionTif extends Model
++{
++    protected $table = 'solicitudes_edicion_tif';
++
++    protected $fillable = [
++        'motivo',
++    ];
++
++    protected function casts(): array
++    {
++        return [
++            'estado' => EstadoSolicitudEdicion::class,
++            'resuelta_en' => 'datetime',
++        ];
++    }
++
++    public function tif(): BelongsTo
++    {
++        return $this->belongsTo(Tif::class);
++    }
++
++    public function solicitadaPor(): BelongsTo
++    {
++        return $this->belongsTo(User::class, 'solicitado_por');
++    }
++
++    public function resueltaPor(): BelongsTo
++    {
++        return $this->belongsTo(User::class, 'resuelta_por');
++    }
++}
+diff --git a/app/Models/Tif.php b/app/Models/Tif.php
+index 1ff0757..0ab390c 100644
+--- a/app/Models/Tif.php
++++ b/app/Models/Tif.php
+@@ -2,6 +2,7 @@
+ 
+ namespace App\Models;
+ 
++use App\Enums\EstadoSolicitudEdicion;
+ use App\Enums\EstadoTif;
+ use Database\Factories\TifFactory;
+ use Illuminate\Database\Eloquent\Builder;
+@@ -9,6 +10,7 @@
+ use Illuminate\Database\Eloquent\Model;
+ use Illuminate\Database\Eloquent\Relations\BelongsTo;
+ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
++use Illuminate\Database\Eloquent\Relations\HasMany;
+ 
+ /**
+  * Trabajo Integrador Final del repositorio académico (SCRUM-34 a SCRUM-40).
+@@ -62,6 +64,11 @@ public function revisadoPor(): BelongsTo
+         return $this->belongsTo(User::class, 'revisado_por');
+     }
+ 
++    public function solicitudesEdicion(): HasMany
++    {
++        return $this->hasMany(SolicitudEdicionTif::class)->latest('id');
++    }
++
+     // ------------------------------------------------------------------- Estado
+ 
+     public function estaPublicado(): bool
+@@ -69,6 +76,16 @@ public function estaPublicado(): bool
+         return $this->estado === EstadoTif::Publicado;
+     }
+ 
++    /**
++     * Pedido de edición más reciente en alguno de los estados dados, si existe.
++     */
++    public function solicitudEdicionEn(EstadoSolicitudEdicion ...$estados): ?SolicitudEdicionTif
++    {
++        return $this->solicitudesEdicion()
++            ->whereIn('estado', array_map(fn (EstadoSolicitudEdicion $estado) => $estado->value, $estados))
++            ->first();
++    }
++
+     // ----------------------------------------------------------------- Consultas
+ 
+     /** Solo lo habilitado para consulta: aprobado y publicado. */
+diff --git a/app/Policies/TifPolicy.php b/app/Policies/TifPolicy.php
+index fd21367..ed905fc 100644
+--- a/app/Policies/TifPolicy.php
++++ b/app/Policies/TifPolicy.php
+@@ -3,6 +3,7 @@
+ namespace App\Policies;
+ 
+ use App\Enums\AnioCursada;
++use App\Enums\EstadoSolicitudEdicion;
+ use App\Enums\EstadoTif;
+ use App\Enums\Rol;
+ use App\Models\Tif;
+@@ -11,8 +12,9 @@
+ /**
+  * Permisos del repositorio académico de TIF.
+  *  - Carga y corrección: solo alumnos de segundo año, sobre su propio TIF.
++ *  - Edición de un TIF publicado: el autor la pide y un profesor la aprueba o rechaza.
+  *  - Consulta: alumnos de segundo año y profesores, solo lo publicado.
+- *  - Revisión (aprobar, rechazar o retirar): profesores.
++ *  - Revisión (aprobar, rechazar o retirar, y responder pedidos de edición): profesores.
+  * Administración y Preceptoría no cargan ni revisan TIF.
+  */
+ class TifPolicy
+@@ -54,11 +56,33 @@ public function create(User $actor): bool
+             && ! Tif::where('creado_por', $actor->id)->exists();
+     }
+ 
+-    /** Un alumno corrige su TIF mientras esté pendiente o rechazado. */
++    /** Un alumno corrige su TIF mientras esté pendiente o rechazado, o cuando un profesor aprobó su edición. */
+     public function update(User $actor, Tif $tif): bool
++    {
++        if (! $this->esAutor($actor, $tif)) {
++            return false;
++        }
++
++        return in_array($tif->estado, [EstadoTif::Pendiente, EstadoTif::Rechazado], true)
++            || ($tif->estaPublicado() && $this->edicionAprobada($tif));
++    }
++
++    /** Un publicado solo se edita con permiso: el autor pide la edición y no tiene otro pedido abierto. */
++    public function solicitarEdicion(User $actor, Tif $tif): bool
+     {
+         return $this->esAutor($actor, $tif)
+-            && in_array($tif->estado, [EstadoTif::Pendiente, EstadoTif::Rechazado], true);
++            && $tif->estaPublicado()
++            && $tif->solicitudEdicionEn(EstadoSolicitudEdicion::Pendiente, EstadoSolicitudEdicion::Aprobada) === null;
++    }
++
++    public function aprobarEdicion(User $actor, Tif $tif): bool
++    {
++        return $this->revisar($actor) && $this->edicionPendiente($tif);
++    }
++
++    public function rechazarEdicion(User $actor, Tif $tif): bool
++    {
++        return $this->revisar($actor) && $this->edicionPendiente($tif);
+     }
+ 
+     public function revisar(User $actor): bool
+@@ -87,4 +111,14 @@ private function esAutor(User $actor, Tif $tif): bool
+     {
+         return $tif->creado_por !== null && (int) $tif->creado_por === $actor->id;
+     }
++
++    private function edicionPendiente(Tif $tif): bool
++    {
++        return $tif->solicitudEdicionEn(EstadoSolicitudEdicion::Pendiente) !== null;
++    }
++
++    private function edicionAprobada(Tif $tif): bool
++    {
++        return $tif->solicitudEdicionEn(EstadoSolicitudEdicion::Aprobada) !== null;
++    }
+ }
+diff --git a/app/Services/RepositorioTifService.php b/app/Services/RepositorioTifService.php
+index 5423515..7bf1ef0 100644
+--- a/app/Services/RepositorioTifService.php
++++ b/app/Services/RepositorioTifService.php
+@@ -2,7 +2,9 @@
+ 
+ namespace App\Services;
+ 
++use App\Enums\EstadoSolicitudEdicion;
+ use App\Enums\EstadoTif;
++use App\Models\SolicitudEdicionTif;
+ use App\Models\Tecnologia;
+ use App\Models\Tif;
+ use App\Models\User;
+@@ -43,8 +45,9 @@ public function registrar(array $datos, array $tecnologias, User $actor): Tif
+     }
+ 
+     /**
+-     * Los cambios se ven enseguida en la ficha. Un TIF rechazado que se corrige
+-     * vuelve a quedar pendiente para una nueva revisión.
++     * Los cambios se ven enseguida en la ficha. Un TIF rechazado o publicado que se corrige
++     * vuelve a quedar pendiente para una nueva revisión. Si se corrige con una edición aprobada,
++     * ese pedido queda usado.
+      *
+      * @param  array<string, mixed>  $datos
+      * @param  array<int, string>  $tecnologias
+@@ -52,19 +55,73 @@ public function registrar(array $datos, array $tecnologias, User $actor): Tif
+     public function actualizar(Tif $tif, array $datos, array $tecnologias, User $actor): void
+     {
+         DB::transaction(function () use ($tif, $datos, $tecnologias, $actor) {
++            $edicionAprobada = $tif->solicitudEdicionEn(EstadoSolicitudEdicion::Aprobada);
++
+             $tif->fill($datos)->forceFill(['actualizado_por' => $actor->id]);
+ 
+-            if ($tif->estado === EstadoTif::Rechazado) {
+-                $tif->forceFill(['estado' => EstadoTif::Pendiente, 'motivo_rechazo' => null]);
++            if ($tif->estado !== EstadoTif::Pendiente) {
++                $tif->forceFill([
++                    'estado' => EstadoTif::Pendiente,
++                    'motivo_rechazo' => null,
++                    'publicado_en' => null,
++                ]);
+             }
+ 
+             $tif->save();
+             $tif->tecnologias()->sync($this->idsDeTecnologias($tecnologias));
++
++            $edicionAprobada?->forceFill(['estado' => EstadoSolicitudEdicion::Usada])->save();
+         });
+ 
+         Log::info('tif.actualizado', ['actor' => $actor->id, 'tif' => $tif->id]);
+     }
+ 
++    /** El autor de un TIF publicado pide poder editarlo. Queda a la espera de un profesor. */
++    public function solicitarEdicion(Tif $tif, string $motivo, User $actor): void
++    {
++        $solicitud = new SolicitudEdicionTif(['motivo' => $motivo]);
++        $solicitud->forceFill([
++            'tif_id' => $tif->id,
++            'solicitado_por' => $actor->id,
++            'estado' => EstadoSolicitudEdicion::Pendiente,
++        ])->save();
++
++        Log::info('tif.edicion_solicitada', ['actor' => $actor->id, 'tif' => $tif->id]);
++    }
++
++    public function aprobarEdicion(Tif $tif, User $actor): void
++    {
++        $solicitud = $tif->solicitudEdicionEn(EstadoSolicitudEdicion::Pendiente);
++        if ($solicitud === null) {
++            return;
++        }
++
++        $solicitud->forceFill([
++            'estado' => EstadoSolicitudEdicion::Aprobada,
++            'resuelta_por' => $actor->id,
++            'resuelta_en' => now(),
++        ])->save();
++
++        Log::info('tif.edicion_aprobada', ['actor' => $actor->id, 'tif' => $tif->id]);
++    }
++
++    public function rechazarEdicion(Tif $tif, string $motivo, User $actor): void
++    {
++        $solicitud = $tif->solicitudEdicionEn(EstadoSolicitudEdicion::Pendiente);
++        if ($solicitud === null) {
++            return;
++        }
++
++        $solicitud->forceFill([
++            'estado' => EstadoSolicitudEdicion::Rechazada,
++            'respuesta' => $motivo,
++            'resuelta_por' => $actor->id,
++            'resuelta_en' => now(),
++        ])->save();
++
++        Log::info('tif.edicion_rechazada', ['actor' => $actor->id, 'tif' => $tif->id]);
++    }
++
+     public function aprobar(Tif $tif, User $actor): void
+     {
+         $tif->forceFill([
+diff --git a/database/migrations/2026_12_13_000001_create_solicitudes_edicion_tif_table.php b/database/migrations/2026_12_13_000001_create_solicitudes_edicion_tif_table.php
+new file mode 100644
+index 0000000..bb0b3a4
+--- /dev/null
++++ b/database/migrations/2026_12_13_000001_create_solicitudes_edicion_tif_table.php
+@@ -0,0 +1,31 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++/**
++ * Pedidos del alumno para editar un TIF ya publicado. Un profesor los aprueba o rechaza.
++ */
++return new class extends Migration
++{
++    public function up(): void
++    {
++        Schema::create('solicitudes_edicion_tif', function (Blueprint $table) {
++            $table->id();
++            $table->foreignId('tif_id')->constrained('tifs')->cascadeOnDelete();
++            $table->foreignId('solicitado_por')->nullable()->constrained('users')->nullOnDelete();
++            $table->text('motivo');
++            $table->string('estado', 20)->default('pendiente')->index();
++            $table->text('respuesta')->nullable();
++            $table->foreignId('resuelta_por')->nullable()->constrained('users')->nullOnDelete();
++            $table->timestamp('resuelta_en')->nullable();
++            $table->timestamps();
++        });
++    }
++
++    public function down(): void
++    {
++        Schema::dropIfExists('solicitudes_edicion_tif');
++    }
++};
+diff --git a/resources/views/tif/gestion/index.blade.php b/resources/views/tif/gestion/index.blade.php
+index 95293d7..441b533 100644
+--- a/resources/views/tif/gestion/index.blade.php
++++ b/resources/views/tif/gestion/index.blade.php
+@@ -54,6 +54,9 @@ class="w-full max-w-xs rounded-md border border-slate-300 px-3 py-2 text-sm">
+                         <td class="px-4 py-3">{{ $t->tutor ?? '—' }}</td>
+                         <td class="px-4 py-3">
+                             <span class="whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium {{ $t->estado->color() }}">{{ $t->estado->etiqueta() }}</span>
++                            @if ($t->pide_edicion)
++                                <span class="ml-1 whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Pide edición</span>
++                            @endif
+                         </td>
+                         <td class="whitespace-nowrap px-4 py-3">
+                             <a href="{{ route('tif.show', ['tif' => $t, 'desde' => 'gestion']) }}" class="text-[#1F4E8C] underline">
+diff --git a/resources/views/tif/show.blade.php b/resources/views/tif/show.blade.php
+index 0569cea..af7ee61 100644
+--- a/resources/views/tif/show.blade.php
++++ b/resources/views/tif/show.blade.php
+@@ -136,6 +136,63 @@ class="inline-flex items-center gap-1 rounded-md border border-slate-300 px-3 py
+                                class="inline-block rounded-md border border-slate-300 px-4 py-2 hover:bg-slate-50">Editar datos</a>
+                         @endcan
+ 
++                        {{-- Pedido de edición de un TIF publicado: lo pide el alumno y lo responde un profesor. --}}
++                        @php
++                            $edicionAbierta = $tif->solicitudEdicionEn(\App\Enums\EstadoSolicitudEdicion::Pendiente, \App\Enums\EstadoSolicitudEdicion::Aprobada);
++                            $ultimaEdicion = $tif->solicitudesEdicion()->first();
++                        @endphp
++
++                        @if ($edicionAbierta?->estado === \App\Enums\EstadoSolicitudEdicion::Pendiente)
++                            @can('aprobarEdicion', $tif)
++                                <div class="rounded-md border border-amber-200 bg-amber-50 p-3 text-amber-900">
++                                    <p class="font-medium">Pedido de edición</p>
++                                    <p class="mt-1 whitespace-pre-line">{{ $edicionAbierta->motivo }}</p>
++                                    <p class="mt-1 text-xs">
++                                        Lo pidió {{ $edicionAbierta->solicitadaPor?->nombreCompleto() ?? 'el autor' }}
++                                        el {{ $edicionAbierta->created_at->format('d/m/Y') }}.
++                                    </p>
++                                </div>
++
++                                <form method="POST" action="{{ route('tif.aprobar-edicion', ['tif' => $tif]) }}">
++                                    @csrf
++                                    <button type="submit" class="rounded-md bg-[#1F4E8C] px-4 py-2 font-medium text-white hover:bg-[#12263F]">Aprobar edición</button>
++                                </form>
++
++                                <form method="POST" action="{{ route('tif.rechazar-edicion', ['tif' => $tif]) }}" class="space-y-2">
++                                    @csrf
++                                    <label for="motivo_rechazo_edicion" class="block font-medium">Rechazar el pedido</label>
++                                    <textarea id="motivo_rechazo_edicion" name="motivo" rows="3" maxlength="1000" required
++                                              placeholder="Explicá el motivo para el alumno"
++                                              class="w-full rounded-md border border-slate-300 px-3 py-2">{{ old('motivo') }}</textarea>
++                                    @error('motivo') <p class="text-red-700">{{ $message }}</p> @enderror
++                                    <button type="submit" class="rounded-md border border-red-300 px-4 py-2 text-red-700 hover:bg-red-50">Rechazar pedido</button>
++                                </form>
++                            @else
++                                <p class="text-slate-600">Pediste la edición de este TIF. Un profesor va a responder.</p>
++                            @endcan
++                        @elseif ($edicionAbierta?->estado === \App\Enums\EstadoSolicitudEdicion::Aprobada)
++                            <p class="rounded-md border border-green-200 bg-green-50 p-3 text-green-900">
++                                Tu pedido de edición fue aprobado. Podés editar el TIF una vez; al guardarlo vuelve a revisión.
++                            </p>
++                        @elseif ($ultimaEdicion?->estado === \App\Enums\EstadoSolicitudEdicion::Rechazada)
++                            <div class="rounded-md border border-red-200 bg-red-50 p-3 text-red-900">
++                                <p class="font-medium">Pedido de edición rechazado</p>
++                                <p class="mt-1 whitespace-pre-line">{{ $ultimaEdicion->respuesta }}</p>
++                            </div>
++                        @endif
++
++                        @can('solicitarEdicion', $tif)
++                            <form method="POST" action="{{ route('tif.solicitar-edicion', ['tif' => $tif]) }}" class="space-y-2">
++                                @csrf
++                                <label for="motivo_edicion" class="block font-medium">Pedir edición</label>
++                                <textarea id="motivo_edicion" name="motivo" rows="3" maxlength="1000" required
++                                          placeholder="Contá qué necesitás cambiar"
++                                          class="w-full rounded-md border border-slate-300 px-3 py-2">{{ old('motivo') }}</textarea>
++                                @error('motivo') <p class="text-red-700">{{ $message }}</p> @enderror
++                                <button type="submit" class="rounded-md border border-slate-300 px-4 py-2 hover:bg-slate-50">Pedir edición</button>
++                            </form>
++                        @endcan
++
+                         @can('aprobar', $tif)
+                             <form method="POST" action="{{ route('tif.aprobar', ['tif' => $tif]) }}">
+                                 @csrf
+diff --git a/routes/modulo4.php b/routes/modulo4.php
+index a0429d8..1a66e26 100644
+--- a/routes/modulo4.php
++++ b/routes/modulo4.php
+@@ -23,6 +23,11 @@
+         Route::post('/{tif}/aprobar', [GestionTifController::class, 'aprobar'])->whereNumber('tif')->name('aprobar');
+         Route::post('/{tif}/rechazar', [GestionTifController::class, 'rechazar'])->whereNumber('tif')->name('rechazar');
+ 
++        // Pedido de edición de un TIF publicado: lo pide el alumno y lo responde un profesor.
++        Route::post('/{tif}/solicitar-edicion', [GestionTifController::class, 'solicitarEdicion'])->whereNumber('tif')->name('solicitar-edicion');
++        Route::post('/{tif}/aprobar-edicion', [GestionTifController::class, 'aprobarEdicion'])->whereNumber('tif')->name('aprobar-edicion');
++        Route::post('/{tif}/rechazar-edicion', [GestionTifController::class, 'rechazarEdicion'])->whereNumber('tif')->name('rechazar-edicion');
++
+         // SCRUM-34 a SCRUM-38 · Consulta.
+         Route::get('/', [TifController::class, 'index'])->name('index');
+         Route::get('/{tif}', [TifController::class, 'show'])->whereNumber('tif')->name('show');
+diff --git a/tests/Feature/SolicitudEdicionTifTest.php b/tests/Feature/SolicitudEdicionTifTest.php
+new file mode 100644
+index 0000000..f7b505b
+--- /dev/null
++++ b/tests/Feature/SolicitudEdicionTifTest.php
+@@ -0,0 +1,224 @@
++<?php
++
++namespace Tests\Feature;
++
++use App\Enums\AnioCursada;
++use App\Enums\EstadoSolicitudEdicion;
++use App\Enums\EstadoTif;
++use App\Enums\Rol;
++use App\Models\SolicitudEdicionTif;
++use App\Models\Tif;
++use App\Models\User;
++use Database\Seeders\RolSeeder;
++use Illuminate\Foundation\Testing\RefreshDatabase;
++use Tests\TestCase;
++
++/** Pedido del alumno para editar un TIF publicado, y su respuesta por parte de un profesor. */
++class SolicitudEdicionTifTest extends TestCase
++{
++    use RefreshDatabase;
++
++    protected function setUp(): void
++    {
++        parent::setUp();
++        $this->seed(RolSeeder::class);
++    }
++
++    private function alumno(): User
++    {
++        return User::factory()->alumno(AnioCursada::Segundo)->create();
++    }
++
++    private function profesor(): User
++    {
++        return User::factory()->conRol(Rol::Profesor)->create();
++    }
++
++    /**
++     * @return array<string, mixed>
++     */
++    private function datosValidos(array $cambios = []): array
++    {
++        return array_merge([
++            'titulo' => 'Sistema de turnos',
++            'descripcion' => 'Gestión de turnos del comedor.',
++            'integrantes' => "Ana Pérez\nLuis Gómez",
++            'cohorte' => 2024,
++            'tutor' => 'Laura Díaz',
++            'tecnologias' => 'Laravel, MySQL',
++            'palabras_clave' => 'turnos, comedor',
++            'repositorio_url' => 'https://github.com/eleven/turnos',
++            'documentacion_url' => '',
++        ], $cambios);
++    }
++
++    public function test_el_autor_pide_editar_su_tif_publicado_y_queda_a_la_espera(): void
++    {
++        $autor = $this->alumno();
++        $tif = Tif::factory()->publicado()->create(['creado_por' => $autor->id]);
++
++        $this->actingAs($autor)
++            ->post(route('tif.solicitar-edicion', ['tif' => $tif]), ['motivo' => 'Hay que actualizar las tecnologías.'])
++            ->assertRedirect();
++
++        $solicitud = SolicitudEdicionTif::where('tif_id', $tif->id)->first();
++        $this->assertNotNull($solicitud);
++        $this->assertSame(EstadoSolicitudEdicion::Pendiente, $solicitud->estado);
++        $this->assertSame($autor->id, $solicitud->solicitado_por);
++        $this->assertSame(EstadoTif::Publicado, $tif->fresh()->estado);
++    }
++
++    public function test_solo_se_pide_edicion_de_un_tif_publicado(): void
++    {
++        $autor = $this->alumno();
++        $pendiente = Tif::factory()->create(['creado_por' => $autor->id]);
++
++        $this->actingAs($autor)
++            ->post(route('tif.solicitar-edicion', ['tif' => $pendiente]), ['motivo' => 'Cambios'])
++            ->assertForbidden();
++
++        $this->assertSame(0, SolicitudEdicionTif::count());
++    }
++
++    public function test_solo_el_autor_pide_la_edicion(): void
++    {
++        $tif = Tif::factory()->publicado()->create(['creado_por' => $this->alumno()->id]);
++
++        $this->actingAs($this->alumno())
++            ->post(route('tif.solicitar-edicion', ['tif' => $tif]), ['motivo' => 'Cambios'])
++            ->assertForbidden();
++    }
++
++    public function test_no_se_abre_un_segundo_pedido_mientras_hay_uno_abierto(): void
++    {
++        $autor = $this->alumno();
++        $tif = Tif::factory()->publicado()->create(['creado_por' => $autor->id]);
++        $this->actingAs($autor)->post(route('tif.solicitar-edicion', ['tif' => $tif]), ['motivo' => 'Primero']);
++
++        $this->actingAs($autor)
++            ->post(route('tif.solicitar-edicion', ['tif' => $tif]), ['motivo' => 'Segundo'])
++            ->assertForbidden();
++
++        $this->assertSame(1, SolicitudEdicionTif::where('tif_id', $tif->id)->count());
++    }
++
++    public function test_el_motivo_del_pedido_es_obligatorio(): void
++    {
++        $autor = $this->alumno();
++        $tif = Tif::factory()->publicado()->create(['creado_por' => $autor->id]);
++
++        $this->actingAs($autor)
++            ->from(route('tif.show', ['tif' => $tif]))
++            ->post(route('tif.solicitar-edicion', ['tif' => $tif]), ['motivo' => '   '])
++            ->assertSessionHasErrors('motivo');
++
++        $this->assertSame(0, SolicitudEdicionTif::count());
++    }
++
++    public function test_aprobada_la_edicion_el_alumno_edita_una_vez_y_el_tif_vuelve_a_revision(): void
++    {
++        $autor = $this->alumno();
++        $tif = Tif::factory()->publicado()->create(['creado_por' => $autor->id]);
++        $this->actingAs($autor)->post(route('tif.solicitar-edicion', ['tif' => $tif]), ['motivo' => 'Cambio de tutor']);
++
++        $this->actingAs($this->profesor())
++            ->post(route('tif.aprobar-edicion', ['tif' => $tif]))
++            ->assertRedirect();
++
++        $this->assertSame(EstadoSolicitudEdicion::Aprobada, SolicitudEdicionTif::where('tif_id', $tif->id)->first()->estado);
++
++        $this->actingAs($autor)->get(route('tif.edit', ['tif' => $tif]))->assertOk();
++        $this->actingAs($autor)
++            ->put(route('tif.update', ['tif' => $tif]), $this->datosValidos(['titulo' => 'Título nuevo']))
++            ->assertRedirect();
++
++        $tif->refresh();
++        $this->assertSame('Título nuevo', $tif->titulo);
++        $this->assertSame(EstadoTif::Pendiente, $tif->estado);
++        $this->assertSame(EstadoSolicitudEdicion::Usada, SolicitudEdicionTif::where('tif_id', $tif->id)->first()->estado);
++
++        $this->actingAs($autor)->get(route('tif.edit', ['tif' => $tif]))->assertForbidden();
++        $this->actingAs($autor)
++            ->put(route('tif.update', ['tif' => $tif]), $this->datosValidos(['titulo' => 'Otra vez']))
++            ->assertForbidden();
++    }
++
++    public function test_sin_aprobacion_el_alumno_no_puede_editar_un_tif_publicado(): void
++    {
++        $autor = $this->alumno();
++        $tif = Tif::factory()->publicado()->create(['creado_por' => $autor->id]);
++        $this->actingAs($autor)->post(route('tif.solicitar-edicion', ['tif' => $tif]), ['motivo' => 'Cambios']);
++
++        $this->actingAs($autor)->get(route('tif.edit', ['tif' => $tif]))->assertForbidden();
++    }
++
++    public function test_el_profesor_rechaza_el_pedido_con_devolucion_y_el_alumno_la_ve(): void
++    {
++        $autor = $this->alumno();
++        $tif = Tif::factory()->publicado()->create(['creado_por' => $autor->id]);
++        $this->actingAs($autor)->post(route('tif.solicitar-edicion', ['tif' => $tif]), ['motivo' => 'Cambios']);
++
++        $this->actingAs($this->profesor())
++            ->post(route('tif.rechazar-edicion', ['tif' => $tif]), ['motivo' => 'Terminá la revisión anterior primero.'])
++            ->assertRedirect();
++
++        $solicitud = SolicitudEdicionTif::where('tif_id', $tif->id)->first();
++        $this->assertSame(EstadoSolicitudEdicion::Rechazada, $solicitud->estado);
++        $this->assertSame('Terminá la revisión anterior primero.', $solicitud->respuesta);
++        $this->assertSame(EstadoTif::Publicado, $tif->fresh()->estado);
++
++        $this->actingAs($autor)
++            ->get(route('tif.show', ['tif' => $tif]))
++            ->assertOk()
++            ->assertSee('Terminá la revisión anterior primero.')
++            ->assertSee('Pedir edición');
++        $this->actingAs($autor)->get(route('tif.edit', ['tif' => $tif]))->assertForbidden();
++    }
++
++    public function test_el_rechazo_de_un_pedido_exige_el_motivo(): void
++    {
++        $autor = $this->alumno();
++        $tif = Tif::factory()->publicado()->create(['creado_por' => $autor->id]);
++        $this->actingAs($autor)->post(route('tif.solicitar-edicion', ['tif' => $tif]), ['motivo' => 'Cambios']);
++
++        $this->actingAs($this->profesor())
++            ->from(route('tif.show', ['tif' => $tif]))
++            ->post(route('tif.rechazar-edicion', ['tif' => $tif]), ['motivo' => ''])
++            ->assertSessionHasErrors('motivo');
++
++        $this->assertSame(EstadoSolicitudEdicion::Pendiente, SolicitudEdicionTif::where('tif_id', $tif->id)->first()->estado);
++    }
++
++    public function test_solo_profesores_responden_pedidos_y_solo_si_hay_uno_pendiente(): void
++    {
++        $autor = $this->alumno();
++        $tif = Tif::factory()->publicado()->create(['creado_por' => $autor->id]);
++
++        $this->actingAs($autor)->post(route('tif.aprobar-edicion', ['tif' => $tif]))->assertForbidden();
++        $this->actingAs($autor)->post(route('tif.rechazar-edicion', ['tif' => $tif]), ['motivo' => 'No'])->assertForbidden();
++        $this->actingAs($this->profesor())->post(route('tif.aprobar-edicion', ['tif' => $tif]))->assertForbidden();
++    }
++
++    public function test_la_bandeja_marca_los_tif_que_piden_edicion(): void
++    {
++        $autor = $this->alumno();
++        $tif = Tif::factory()->publicado()->create(['creado_por' => $autor->id, 'titulo' => 'Trabajo con pedido']);
++        $this->actingAs($autor)->post(route('tif.solicitar-edicion', ['tif' => $tif]), ['motivo' => 'Cambios']);
++
++        $this->actingAs($this->profesor())
++            ->get(route('tif.gestion.index'))
++            ->assertOk()
++            ->assertSee('Trabajo con pedido')
++            ->assertSee('Pide edición');
++    }
++
++    public function test_otros_alumnos_no_ven_el_formulario_de_pedido(): void
++    {
++        $tif = Tif::factory()->publicado()->create(['creado_por' => $this->alumno()->id]);
++
++        $this->actingAs($this->alumno())
++            ->get(route('tif.show', ['tif' => $tif]))
++            ->assertOk()
++            ->assertDontSee('Pedir edición');
++    }
++}

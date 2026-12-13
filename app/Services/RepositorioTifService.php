@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Enums\EstadoSolicitudEdicion;
 use App\Enums\EstadoTif;
+use App\Models\SolicitudEdicionTif;
 use App\Models\Tecnologia;
 use App\Models\Tif;
 use App\Models\User;
@@ -43,8 +45,9 @@ class RepositorioTifService
     }
 
     /**
-     * Los cambios se ven enseguida en la ficha. Un TIF rechazado que se corrige
-     * vuelve a quedar pendiente para una nueva revisión.
+     * Los cambios se ven enseguida en la ficha. Un TIF rechazado o publicado que se corrige
+     * vuelve a quedar pendiente para una nueva revisión. Si se corrige con una edición aprobada,
+     * ese pedido queda usado.
      *
      * @param  array<string, mixed>  $datos
      * @param  array<int, string>  $tecnologias
@@ -52,17 +55,71 @@ class RepositorioTifService
     public function actualizar(Tif $tif, array $datos, array $tecnologias, User $actor): void
     {
         DB::transaction(function () use ($tif, $datos, $tecnologias, $actor) {
+            $edicionAprobada = $tif->solicitudEdicionEn(EstadoSolicitudEdicion::Aprobada);
+
             $tif->fill($datos)->forceFill(['actualizado_por' => $actor->id]);
 
-            if ($tif->estado === EstadoTif::Rechazado) {
-                $tif->forceFill(['estado' => EstadoTif::Pendiente, 'motivo_rechazo' => null]);
+            if ($tif->estado !== EstadoTif::Pendiente) {
+                $tif->forceFill([
+                    'estado' => EstadoTif::Pendiente,
+                    'motivo_rechazo' => null,
+                    'publicado_en' => null,
+                ]);
             }
 
             $tif->save();
             $tif->tecnologias()->sync($this->idsDeTecnologias($tecnologias));
+
+            $edicionAprobada?->forceFill(['estado' => EstadoSolicitudEdicion::Usada])->save();
         });
 
         Log::info('tif.actualizado', ['actor' => $actor->id, 'tif' => $tif->id]);
+    }
+
+    /** El autor de un TIF publicado pide poder editarlo. Queda a la espera de un profesor. */
+    public function solicitarEdicion(Tif $tif, string $motivo, User $actor): void
+    {
+        $solicitud = new SolicitudEdicionTif(['motivo' => $motivo]);
+        $solicitud->forceFill([
+            'tif_id' => $tif->id,
+            'solicitado_por' => $actor->id,
+            'estado' => EstadoSolicitudEdicion::Pendiente,
+        ])->save();
+
+        Log::info('tif.edicion_solicitada', ['actor' => $actor->id, 'tif' => $tif->id]);
+    }
+
+    public function aprobarEdicion(Tif $tif, User $actor): void
+    {
+        $solicitud = $tif->solicitudEdicionEn(EstadoSolicitudEdicion::Pendiente);
+        if ($solicitud === null) {
+            return;
+        }
+
+        $solicitud->forceFill([
+            'estado' => EstadoSolicitudEdicion::Aprobada,
+            'resuelta_por' => $actor->id,
+            'resuelta_en' => now(),
+        ])->save();
+
+        Log::info('tif.edicion_aprobada', ['actor' => $actor->id, 'tif' => $tif->id]);
+    }
+
+    public function rechazarEdicion(Tif $tif, string $motivo, User $actor): void
+    {
+        $solicitud = $tif->solicitudEdicionEn(EstadoSolicitudEdicion::Pendiente);
+        if ($solicitud === null) {
+            return;
+        }
+
+        $solicitud->forceFill([
+            'estado' => EstadoSolicitudEdicion::Rechazada,
+            'respuesta' => $motivo,
+            'resuelta_por' => $actor->id,
+            'resuelta_en' => now(),
+        ])->save();
+
+        Log::info('tif.edicion_rechazada', ['actor' => $actor->id, 'tif' => $tif->id]);
     }
 
     public function aprobar(Tif $tif, User $actor): void

@@ -54,6 +54,9 @@
                         <td class="px-4 py-3">{{ $t->tutor ?? '—' }}</td>
                         <td class="px-4 py-3">
                             <span class="whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium {{ $t->estado->color() }}">{{ $t->estado->etiqueta() }}</span>
+                            @if ($t->pide_edicion)
+                                <span class="ml-1 whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Pide edición</span>
+                            @endif
                         </td>
                         <td class="whitespace-nowrap px-4 py-3">
                             <a href="{{ route('tif.show', ['tif' => $t, 'desde' => 'gestion']) }}" class="text-[#1F4E8C] underline">

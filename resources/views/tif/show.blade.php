@@ -136,6 +136,63 @@
                                class="inline-block rounded-md border border-slate-300 px-4 py-2 hover:bg-slate-50">Editar datos</a>
                         @endcan
 
+                        {{-- Pedido de edición de un TIF publicado: lo pide el alumno y lo responde un profesor. --}}
+                        @php
+                            $edicionAbierta = $tif->solicitudEdicionEn(\App\Enums\EstadoSolicitudEdicion::Pendiente, \App\Enums\EstadoSolicitudEdicion::Aprobada);
+                            $ultimaEdicion = $tif->solicitudesEdicion()->first();
+                        @endphp
+
+                        @if ($edicionAbierta?->estado === \App\Enums\EstadoSolicitudEdicion::Pendiente)
+                            @can('aprobarEdicion', $tif)
+                                <div class="rounded-md border border-amber-200 bg-amber-50 p-3 text-amber-900">
+                                    <p class="font-medium">Pedido de edición</p>
+                                    <p class="mt-1 whitespace-pre-line">{{ $edicionAbierta->motivo }}</p>
+                                    <p class="mt-1 text-xs">
+                                        Lo pidió {{ $edicionAbierta->solicitadaPor?->nombreCompleto() ?? 'el autor' }}
+                                        el {{ $edicionAbierta->created_at->format('d/m/Y') }}.
+                                    </p>
+                                </div>
+
+                                <form method="POST" action="{{ route('tif.aprobar-edicion', ['tif' => $tif]) }}">
+                                    @csrf
+                                    <button type="submit" class="rounded-md bg-[#1F4E8C] px-4 py-2 font-medium text-white hover:bg-[#12263F]">Aprobar edición</button>
+                                </form>
+
+                                <form method="POST" action="{{ route('tif.rechazar-edicion', ['tif' => $tif]) }}" class="space-y-2">
+                                    @csrf
+                                    <label for="motivo_rechazo_edicion" class="block font-medium">Rechazar el pedido</label>
+                                    <textarea id="motivo_rechazo_edicion" name="motivo" rows="3" maxlength="1000" required
+                                              placeholder="Explicá el motivo para el alumno"
+                                              class="w-full rounded-md border border-slate-300 px-3 py-2">{{ old('motivo') }}</textarea>
+                                    @error('motivo') <p class="text-red-700">{{ $message }}</p> @enderror
+                                    <button type="submit" class="rounded-md border border-red-300 px-4 py-2 text-red-700 hover:bg-red-50">Rechazar pedido</button>
+                                </form>
+                            @else
+                                <p class="text-slate-600">Pediste la edición de este TIF. Un profesor va a responder.</p>
+                            @endcan
+                        @elseif ($edicionAbierta?->estado === \App\Enums\EstadoSolicitudEdicion::Aprobada)
+                            <p class="rounded-md border border-green-200 bg-green-50 p-3 text-green-900">
+                                Tu pedido de edición fue aprobado. Podés editar el TIF una vez; al guardarlo vuelve a revisión.
+                            </p>
+                        @elseif ($ultimaEdicion?->estado === \App\Enums\EstadoSolicitudEdicion::Rechazada)
+                            <div class="rounded-md border border-red-200 bg-red-50 p-3 text-red-900">
+                                <p class="font-medium">Pedido de edición rechazado</p>
+                                <p class="mt-1 whitespace-pre-line">{{ $ultimaEdicion->respuesta }}</p>
+                            </div>
+                        @endif
+
+                        @can('solicitarEdicion', $tif)
+                            <form method="POST" action="{{ route('tif.solicitar-edicion', ['tif' => $tif]) }}" class="space-y-2">
+                                @csrf
+                                <label for="motivo_edicion" class="block font-medium">Pedir edición</label>
+                                <textarea id="motivo_edicion" name="motivo" rows="3" maxlength="1000" required
+                                          placeholder="Contá qué necesitás cambiar"
+                                          class="w-full rounded-md border border-slate-300 px-3 py-2">{{ old('motivo') }}</textarea>
+                                @error('motivo') <p class="text-red-700">{{ $message }}</p> @enderror
+                                <button type="submit" class="rounded-md border border-slate-300 px-4 py-2 hover:bg-slate-50">Pedir edición</button>
+                            </form>
+                        @endcan
+
                         @can('aprobar', $tif)
                             <form method="POST" action="{{ route('tif.aprobar', ['tif' => $tif]) }}">
                                 @csrf

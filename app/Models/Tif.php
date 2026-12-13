@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\EstadoSolicitudEdicion;
 use App\Enums\EstadoTif;
 use Database\Factories\TifFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -9,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Trabajo Integrador Final del repositorio académico (SCRUM-34 a SCRUM-40).
@@ -62,11 +64,26 @@ class Tif extends Model
         return $this->belongsTo(User::class, 'revisado_por');
     }
 
+    public function solicitudesEdicion(): HasMany
+    {
+        return $this->hasMany(SolicitudEdicionTif::class)->latest('id');
+    }
+
     // ------------------------------------------------------------------- Estado
 
     public function estaPublicado(): bool
     {
         return $this->estado === EstadoTif::Publicado;
+    }
+
+    /**
+     * Pedido de edición más reciente en alguno de los estados dados, si existe.
+     */
+    public function solicitudEdicionEn(EstadoSolicitudEdicion ...$estados): ?SolicitudEdicionTif
+    {
+        return $this->solicitudesEdicion()
+            ->whereIn('estado', array_map(fn (EstadoSolicitudEdicion $estado) => $estado->value, $estados))
+            ->first();
     }
 
     // ----------------------------------------------------------------- Consultas

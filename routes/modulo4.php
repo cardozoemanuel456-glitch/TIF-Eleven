@@ -23,6 +23,11 @@ Route::middleware(['auth', 'activo', 'cambio.password'])
         Route::post('/{tif}/aprobar', [GestionTifController::class, 'aprobar'])->whereNumber('tif')->name('aprobar');
         Route::post('/{tif}/rechazar', [GestionTifController::class, 'rechazar'])->whereNumber('tif')->name('rechazar');
 
+        // Pedido de edición de un TIF publicado: lo pide el alumno y lo responde un profesor.
+        Route::post('/{tif}/solicitar-edicion', [GestionTifController::class, 'solicitarEdicion'])->whereNumber('tif')->name('solicitar-edicion');
+        Route::post('/{tif}/aprobar-edicion', [GestionTifController::class, 'aprobarEdicion'])->whereNumber('tif')->name('aprobar-edicion');
+        Route::post('/{tif}/rechazar-edicion', [GestionTifController::class, 'rechazarEdicion'])->whereNumber('tif')->name('rechazar-edicion');
+
         // SCRUM-34 a SCRUM-38 · Consulta.
         Route::get('/', [TifController::class, 'index'])->name('index');
         Route::get('/{tif}', [TifController::class, 'show'])->whereNumber('tif')->name('show');
