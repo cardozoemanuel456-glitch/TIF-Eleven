@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Enums\TipoEvento;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class ConfiguracionController extends Controller
@@ -15,7 +14,7 @@ class ConfiguracionController extends Controller
         return view('configuracion.index', [
             'usuario' => $request->user()->loadMissing('role'),
             'tiposEvento' => TipoEvento::cases(),
-            'usaColoresPersonalizados' => TipoEvento::usaColoresPersonalizados(),
+            'usaColoresPersonalizados' => TipoEvento::usaColoresPersonalizados($request->user()),
         ]);
     }
 
@@ -38,17 +37,17 @@ class ConfiguracionController extends Controller
             $colores[$tipo->value] = strtoupper((string) $validados['colores'][$tipo->value]);
         }
 
-        Cache::forever(TipoEvento::CACHE_KEY_COLORES, $colores);
+        $request->user()->forceFill(['colores_eventos' => $colores])->save();
 
         return redirect()->route('configuracion.index')
-            ->with('estado', 'Se guardó la personalización de colores para los eventos del calendario.');
+            ->with('estado', 'Se guardaron tus colores para los eventos del calendario.');
     }
 
-    public function restablecerColoresEventos(): RedirectResponse
+    public function restablecerColoresEventos(Request $request): RedirectResponse
     {
-        Cache::forget(TipoEvento::CACHE_KEY_COLORES);
+        $request->user()->forceFill(['colores_eventos' => null])->save();
 
         return redirect()->route('configuracion.index')
-            ->with('estado', 'Se restablecieron los colores de la leyenda original del calendario.');
+            ->with('estado', 'Se restablecieron tus colores a la leyenda original del calendario.');
     }
 }
