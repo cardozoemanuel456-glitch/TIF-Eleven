@@ -76,7 +76,11 @@
         </div>
         @error('modo_publicacion') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
 
-        <div x-show="modo === 'programar'" class="mt-3 max-w-xs">
+        <div x-show="modo === 'programar'"
+             x-transition:enter="desplegable-entrar" x-transition:enter-start="desplegable-oculto"
+             x-transition:enter-end="desplegable-visible" x-transition:leave="desplegable-salir"
+             x-transition:leave-start="desplegable-visible" x-transition:leave-end="desplegable-oculto"
+             class="mt-3 max-w-xs origin-top">
             <label for="programado_para" class="block text-xs font-medium text-slate-700">Fecha y hora de publicación</label>
             <input id="programado_para" name="programado_para" type="datetime-local"
                    value="{{ $fechaProgramadaActual }}" class="{{ $campo }} bg-white">
