@@ -75,10 +75,6 @@
                 transition: transform 200ms cubic-bezier(0.4, 0, 0.2, 1);
             }
 
-            .barra-solo-mini {
-                display: none;
-            }
-
             html.barra-mini .barra-lateral {
                 width: 4.5rem;
                 padding-left: 0.75rem;
@@ -87,10 +83,6 @@
 
             html.barra-mini .barra-texto {
                 display: none;
-            }
-
-            html.barra-mini .barra-solo-mini {
-                display: inline;
             }
 
             html.barra-mini .barra-lateral a,
@@ -227,7 +219,10 @@
         <nav id="barra-lateral" class="barra-lateral flex flex-col justify-between overflow-hidden whitespace-nowrap bg-[#12263F] p-4 md:w-60 md:flex-none">
             <div>
                 <div class="barra-logo px-3 pb-6">
-                    <a href="{{ route('inicio') }}" class="text-2xl font-semibold text-white"><span class="barra-texto">Eleven</span><span class="barra-solo-mini" aria-hidden="true">E</span></a>
+                    <a href="{{ route('inicio') }}" class="flex items-center gap-3 text-2xl font-semibold text-white">
+                        <img src="{{ asset('images/logo-eleven-blanco.png') }}" alt="" class="h-9 w-9 shrink-0">
+                        <span class="barra-texto">Eleven</span>
+                    </a>
                 </div>
 
                 <div class="flex flex-wrap gap-1 md:flex-col">
