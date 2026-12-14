@@ -148,6 +148,7 @@ class CalendarioAvisosService
             'contenido' => $datos['contenido'],
             'anio_cursada' => $datos['anio_cursada'] ?? null,
             'evento_id' => $datos['evento_id'] ?? null,
+            'fijado' => (bool) ($datos['fijado'] ?? false),
         ]);
 
         $aviso->forceFill([
@@ -182,12 +183,18 @@ class CalendarioAvisosService
     {
         $yaEstabaPublicado = $aviso->estaPublicado();
 
-        $aviso->fill([
+        $campos = [
             'titulo' => $datos['titulo'],
             'contenido' => $datos['contenido'],
             'anio_cursada' => $datos['anio_cursada'] ?? null,
             'evento_id' => $datos['evento_id'] ?? null,
-        ]);
+        ];
+
+        if (array_key_exists('fijado', $datos)) {
+            $campos['fijado'] = (bool) $datos['fijado'];
+        }
+
+        $aviso->fill($campos);
 
         if ($yaEstabaPublicado) {
             $aviso->forceFill([
@@ -249,6 +256,19 @@ class CalendarioAvisosService
         $aviso->delete();
 
         Log::info('aviso.eliminado', ['actor' => $actor->id, 'aviso' => $avisoId]);
+    }
+
+    public function alternarFijado(Aviso $aviso, User $actor): Aviso
+    {
+        $aviso->forceFill(['fijado' => ! $aviso->fijado])->save();
+
+        Log::info('aviso.fijado_cambiado', [
+            'actor' => $actor->id,
+            'aviso' => $aviso->id,
+            'fijado' => $aviso->fijado,
+        ]);
+
+        return $aviso;
     }
 
     public function marcarAvisoComoLeido(Aviso $aviso, User $usuario): void

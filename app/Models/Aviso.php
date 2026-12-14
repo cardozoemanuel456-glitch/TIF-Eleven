@@ -24,12 +24,14 @@ class Aviso extends Model
         'contenido',
         'anio_cursada',
         'evento_id',
+        'fijado',
     ];
 
     protected function casts(): array
     {
         return [
             'anio_cursada' => AnioCursada::class,
+            'fijado' => 'boolean',
             'publicado_en' => 'datetime',
             'programado_para' => 'datetime',
             'editado_en' => 'datetime',

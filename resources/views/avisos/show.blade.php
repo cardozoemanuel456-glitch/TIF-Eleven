@@ -40,6 +40,11 @@
                     <span class="rounded-full bg-slate-100 px-2.5 py-0.5 font-medium text-slate-700">
                         {{ $aviso->etiquetaDestinatario() }}
                     </span>
+                    @if ($aviso->fijado)
+                        <span class="rounded-full bg-amber-100 px-2.5 py-0.5 font-semibold text-amber-800">
+                            Fijado
+                        </span>
+                    @endif
                     @if ($aviso->estaPublicado())
                         <span>Publicado el {{ $aviso->publicado_en->format('d/m/Y H:i') }} hs</span>
                     @endif

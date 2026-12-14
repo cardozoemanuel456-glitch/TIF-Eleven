@@ -46,6 +46,7 @@ class AvisoController extends Controller
             })
             ->when($soloSinLeer, fn ($query) => $query->whereDoesntHave('lecturas', fn ($lectura) => $lectura->where('user_id', $usuario->id)))
             ->with(['autor', 'evento'])
+            ->orderByDesc('fijado')
             ->orderByDesc('publicado_en')
             ->orderByDesc('id')
             ->paginate(10)

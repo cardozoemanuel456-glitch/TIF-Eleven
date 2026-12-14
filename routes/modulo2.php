@@ -61,6 +61,7 @@ Route::middleware(['auth', 'activo', 'cambio.password'])->group(function () {
             Route::get('/{aviso}/editar', [GestionAvisoController::class, 'edit'])->name('edit');
             Route::put('/{aviso}', [GestionAvisoController::class, 'update'])->name('update');
             Route::post('/{aviso}/publicar', [GestionAvisoController::class, 'publicar'])->name('publicar');
+            Route::post('/{aviso}/fijar', [GestionAvisoController::class, 'alternarFijado'])->name('fijar');
             Route::delete('/{aviso}', [GestionAvisoController::class, 'destroy'])->name('destroy');
         });
 

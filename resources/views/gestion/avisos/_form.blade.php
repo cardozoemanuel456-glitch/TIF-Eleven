@@ -71,6 +71,15 @@
     @error('contenido') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
 </div>
 
+<div class="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
+    <input type="hidden" name="fijado" value="0">
+    <label class="inline-flex items-center gap-2 text-sm text-slate-800">
+        <input type="checkbox" name="fijado" value="1" class="rounded border-slate-300"
+               @checked((bool) old('fijado', $aviso->fijado ?? false))>
+        <span>Fijar este aviso al inicio del listado</span>
+    </label>
+</div>
+
 @if (! $yaPublicado)
     <div x-data="{ modo: @js($modoActual) }" class="rounded-lg border border-slate-200 bg-slate-50 p-4">
         <span class="block text-sm font-medium text-slate-900">Estado y programación del aviso</span>

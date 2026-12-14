@@ -428,4 +428,48 @@ class AvisosNotificacionesTest extends TestCase
             ->assertSee('largoContenido', false)
             ->assertSee('/ 5000', false);
     }
+
+    public function test_avisos_fijados_aparecen_primero_y_solo_personal_autorizado_puede_fijarlos(): void
+    {
+        $admin = User::factory()->conRol(Rol::Administrador)->create();
+        $alumno = User::factory()->alumno(AnioCursada::Primero)->create();
+        $profesor = User::factory()->conRol(Rol::Profesor)->create();
+
+        $antiguoFijado = Aviso::factory()->fijado()->create([
+            'titulo' => 'Aviso Fijado Mesas Finales',
+            'publicado_en' => now()->subDays(5),
+        ]);
+        $recienteComun = Aviso::factory()->create([
+            'titulo' => 'Aviso Reciente Normal',
+            'publicado_en' => now(),
+        ]);
+
+        // Alumnos y profesores no pueden fijar/desfijar avisos.
+        $this->actingAs($alumno)->post("/gestion/avisos/{$recienteComun->id}/fijar")->assertForbidden();
+        $this->actingAs($profesor)->post("/gestion/avisos/{$recienteComun->id}/fijar")->assertForbidden();
+
+        // El aviso fijado aparece antes que el más reciente en /avisos y en /inicio.
+        $this->actingAs($alumno)
+            ->get('/avisos')
+            ->assertOk()
+            ->assertSeeInOrder([$antiguoFijado->titulo, $recienteComun->titulo])
+            ->assertSee('Fijado');
+
+        $this->actingAs($alumno)
+            ->get('/inicio')
+            ->assertOk()
+            ->assertSeeInOrder([$antiguoFijado->titulo, $recienteComun->titulo]);
+
+        // Desfijar desde gestión actualiza el estado y revierte el orden cronológico.
+        $this->actingAs($admin)
+            ->post("/gestion/avisos/{$antiguoFijado->id}/fijar")
+            ->assertRedirect();
+
+        $this->assertFalse($antiguoFijado->fresh()->fijado);
+
+        $this->actingAs($alumno)
+            ->get('/avisos')
+            ->assertOk()
+            ->assertSeeInOrder([$recienteComun->titulo, $antiguoFijado->titulo]);
+    }
 }

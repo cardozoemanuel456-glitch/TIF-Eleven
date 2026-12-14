@@ -31,6 +31,7 @@ class InicioController extends Controller
             ->publicados()
             ->visiblesPara($usuario)
             ->with('evento')
+            ->orderByDesc('fijado')
             ->orderByDesc('publicado_en')
             ->orderByDesc('id')
             ->limit(5)

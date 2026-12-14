@@ -21,14 +21,20 @@ class StoreAvisoRequest extends FormRequest
         $programado = trim((string) $this->input('programado_para', ''));
         $modo = trim((string) $this->input('modo_publicacion', 'publicar'));
 
-        $this->merge([
+        $datos = [
             'titulo' => trim((string) $this->input('titulo', '')),
             'contenido' => trim((string) $this->input('contenido', '')),
             'anio_cursada' => $anio !== '' ? $anio : null,
             'evento_id' => $evento !== '' ? $evento : null,
             'modo_publicacion' => $modo !== '' ? $modo : 'publicar',
             'programado_para' => $programado !== '' ? $programado : null,
-        ]);
+        ];
+
+        if ($this->has('fijado')) {
+            $datos['fijado'] = $this->boolean('fijado');
+        }
+
+        $this->merge($datos);
     }
 
     /**
@@ -41,6 +47,7 @@ class StoreAvisoRequest extends FormRequest
             'contenido' => ['required', 'string', 'max:5000'],
             'anio_cursada' => ['nullable', 'integer', Rule::in(AnioCursada::valores())],
             'evento_id' => ['nullable', 'integer', Rule::exists('eventos', 'id')],
+            'fijado' => ['sometimes', 'boolean'],
             'modo_publicacion' => ['required', 'string', Rule::in(['publicar', 'borrador', 'programar'])],
             'programado_para' => [
                 Rule::requiredIf(fn (): bool => $this->input('modo_publicacion') === 'programar'),
