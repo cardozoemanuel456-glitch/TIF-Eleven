@@ -104,7 +104,7 @@
         }
     </style>
 </head>
-<body class="relative flex min-h-screen items-center justify-center bg-white p-6 text-slate-900 antialiased">
+<body class="relative flex min-h-screen items-center justify-center bg-white p-4 text-slate-900 antialiased sm:p-6">
     {{-- Fondo decorativo: no aporta contenido, se oculta a los lectores de pantalla. --}}
     <div aria-hidden="true" class="pointer-events-none fixed inset-0 overflow-hidden">
         <div class="auth-logo-fondo absolute left-1/2 top-1/2 w-[min(90vw,640px)]">
@@ -131,7 +131,7 @@
     </div>
 
     <div id="auth-escenario" class="auth-escenario relative z-10 w-full">
-        <main class="auth-tarjeta w-full @yield('ancho', 'max-w-md') rounded-2xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-900/10 sm:p-10">
+        <main class="auth-tarjeta w-full @yield('ancho', 'max-w-md') rounded-2xl border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/10 sm:p-10">
             <div class="mb-6 flex items-center gap-3">
                 <img src="{{ asset('images/logo-eleven-azul.png') }}" alt="" class="h-11 w-11 shrink-0">
                 <div>

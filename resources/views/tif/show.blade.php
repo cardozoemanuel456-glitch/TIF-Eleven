@@ -20,7 +20,7 @@
 
     <div class="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div class="max-w-3xl">
-            <h1 class="text-2xl font-semibold">{{ $tif->titulo }}</h1>
+            <h1 class="break-words text-2xl font-semibold">{{ $tif->titulo }}</h1>
             <p class="mt-1 text-sm text-slate-600">
                 {{ $tif->cohorte ? 'Cohorte '.$tif->cohorte : 'Cohorte sin registrar' }}
             </p>
@@ -35,7 +35,7 @@
             <section class="rounded-xl border border-slate-200 bg-white p-5">
                 <h2 class="mb-2 font-semibold">Descripción y objetivo</h2>
                 @if ($tif->descripcion)
-                    <p class="whitespace-pre-line text-sm leading-relaxed text-slate-800">{{ $tif->descripcion }}</p>
+                    <p class="whitespace-pre-line break-words text-sm leading-relaxed text-slate-800">{{ $tif->descripcion }}</p>
                 @else
                     <p class="text-sm">{!! $vacio !!}</p>
                 @endif
@@ -50,7 +50,7 @@
                             <span class="font-medium">{{ $r['titulo'] }}</span>
                             @if ($r['url'])
                                 <a href="{{ $r['url'] }}" target="_blank" rel="noopener noreferrer"
-                                   class="inline-flex items-center gap-1 rounded-md border border-slate-300 px-3 py-1.5 text-[#1F4E8C] hover:bg-slate-50">
+                                   class="inline-flex max-w-full flex-wrap items-center gap-1 break-all rounded-md border border-slate-300 px-3 py-1.5 text-[#1F4E8C] hover:bg-slate-50">
                                     Abrir {{ \Illuminate\Support\Str::lower($r['titulo']) }}
                                     <span class="text-slate-500">({{ parse_url($r['url'], PHP_URL_HOST) }})</span>
                                     <span aria-hidden="true">&#8599;</span>
@@ -106,7 +106,7 @@
                     @if ($palabras)
                         <div>
                             <dt class="{{ $etiqueta }}">Palabras clave</dt>
-                            <dd>{{ implode(', ', $palabras) }}</dd>
+                            <dd class="break-words">{{ implode(', ', $palabras) }}</dd>
                         </div>
                     @endif
                 </dl>
@@ -127,7 +127,7 @@
                         @if ($tif->motivo_rechazo)
                             <div class="rounded-md border border-red-200 bg-red-50 p-3 text-red-900">
                                 <p class="font-medium">Motivo del rechazo</p>
-                                <p class="mt-1 whitespace-pre-line">{{ $tif->motivo_rechazo }}</p>
+                                <p class="mt-1 whitespace-pre-line break-words">{{ $tif->motivo_rechazo }}</p>
                             </div>
                         @endif
 

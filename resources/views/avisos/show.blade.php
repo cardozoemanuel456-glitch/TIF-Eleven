@@ -31,7 +31,7 @@
                 </div>
             @endif
 
-            <article class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm md:p-7">
+            <article class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 md:p-7">
                 <a href="{{ route('avisos.index') }}" class="text-sm font-medium text-[#1F4E8C] underline">← Volver a los avisos</a>
 
                 <h1 class="mt-3 text-2xl font-semibold text-slate-900">{{ $aviso->titulo }}</h1>
@@ -55,7 +55,7 @@
                     @endif
                 </div>
 
-                <div class="mt-5 text-sm leading-relaxed text-slate-800">
+                <div class="mt-5 break-words [overflow-wrap:anywhere] text-sm leading-relaxed text-slate-800">
                     {{ $aviso->contenidoFormateado() }}
                 </div>
 

@@ -22,9 +22,9 @@
 
     <form method="GET" action="{{ route('gestion.eventos.index') }}" class="mb-4 flex flex-wrap items-end gap-2">
         <input type="search" name="q" value="{{ $q }}" placeholder="Buscar por título o descripción"
-               class="w-full max-w-xs rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+               class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm sm:max-w-xs">
 
-        <select name="anio" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+        <select name="anio" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm sm:w-auto">
             <option value="" @selected($anio === '')>Todos los destinatarios</option>
             <option value="general" @selected($anio === 'general')>General</option>
             @foreach (\App\Enums\AnioCursada::cases() as $anioCaso)
@@ -34,7 +34,7 @@
             @endforeach
         </select>
 
-        <select name="tipo" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+        <select name="tipo" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm sm:w-auto">
             <option value="" @selected($tipo === '')>Todos los tipos</option>
             @foreach ($tipos as $tipoCaso)
                 <option value="{{ $tipoCaso->value }}" @selected($tipo === $tipoCaso->value)>
@@ -43,7 +43,7 @@
             @endforeach
         </select>
 
-        <button type="submit" class="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50">
+        <button type="submit" class="w-full rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50 sm:w-auto">
             Filtrar
         </button>
     </form>
@@ -69,12 +69,12 @@
                             @endif
                         </td>
                         <td class="px-4 py-3">
-                            <span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium {{ $evento->tipo->clasesBadge() }}">
+                            <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium {{ $evento->tipo->clasesBadge() }}">
                                 <span class="h-2 w-2 rounded-full" style="background-color: {{ $evento->tipo->color() }}"></span>
                                 {{ $evento->tipo->etiqueta() }}
                             </span>
                         </td>
-                        <td class="px-4 py-3 text-slate-700">{{ $evento->rangoFechasTexto() }}</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-slate-700">{{ $evento->rangoFechasTexto() }}</td>
                         <td class="px-4 py-3 text-slate-700">{{ $evento->etiquetaDestinatario() }}</td>
                         <td class="px-4 py-3">
                             <div class="flex flex-wrap items-center gap-3">

@@ -41,14 +41,14 @@
                             @endif
                         </td>
                         <td class="px-4 py-3 text-slate-700">{{ $prog->etiquetaDestinatario() }}</td>
-                        <td class="px-4 py-3 text-xs text-slate-700">
+                        <td class="whitespace-nowrap px-4 py-3 text-xs text-slate-700">
                             {{ $prog->programada_para->format('d/m/Y H:i') }} hs
                             @if ($prog->enviada_en)
                                 <br><span class="text-slate-500">Enviada: {{ $prog->enviada_en->format('d/m/Y H:i') }}</span>
                             @endif
                         </td>
                         <td class="px-4 py-3">
-                            <span class="rounded-full px-2.5 py-0.5 text-xs font-medium {{ $prog->estado->clasesBadge() }}">
+                            <span class="whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium {{ $prog->estado->clasesBadge() }}">
                                 {{ $prog->estado->etiqueta() }}
                             </span>
                             @if ($prog->mensaje_error)

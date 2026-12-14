@@ -42,7 +42,7 @@
     <section class="{{ $caja }}">
         <h2 class="font-semibold">Líneas del acta que no se pudieron leer ({{ count($lineasNoLeidas) }})</h2>
         <p class="mb-2 text-sm text-slate-600">Empiezan con número de orden y legajo pero no tienen el formato esperado (por ejemplo, ausentes o libres). Cargalas a mano si corresponde.</p>
-        <ul class="space-y-1 font-mono text-xs text-slate-700">
+        <ul class="space-y-1 overflow-x-auto break-words font-mono text-xs text-slate-700">
             @foreach ($lineasNoLeidas as $linea)
                 <li>{{ $linea }}</li>
             @endforeach

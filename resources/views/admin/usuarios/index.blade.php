@@ -17,10 +17,10 @@
         </div>
     @endif
 
-    <form method="GET" action="{{ route('admin.usuarios.index') }}" class="mb-4 flex gap-2">
+    <form method="GET" action="{{ route('admin.usuarios.index') }}" class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
         <input type="search" name="q" value="{{ $q }}" placeholder="Buscar por nombre, apellido o correo"
-               class="w-full max-w-sm rounded-md border border-slate-300 px-3 py-2 text-sm">
-        <button type="submit" class="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm hover:bg-slate-50">Buscar</button>
+               class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm sm:max-w-sm">
+        <button type="submit" class="w-full rounded-md border border-slate-300 bg-white px-4 py-2 text-sm hover:bg-slate-50 sm:w-auto">Buscar</button>
     </form>
 
     <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">

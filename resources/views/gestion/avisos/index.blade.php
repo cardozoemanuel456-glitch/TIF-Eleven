@@ -22,16 +22,16 @@
 
     <form method="GET" action="{{ route('gestion.avisos.index') }}" class="mb-4 flex flex-wrap items-end gap-2">
         <input type="search" name="q" value="{{ $q }}" placeholder="Buscar por título o contenido"
-               class="w-full max-w-xs rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+               class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm sm:max-w-xs">
 
-        <select name="estado" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+        <select name="estado" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm sm:w-auto">
             <option value="" @selected($estado === '')>Todos los estados</option>
             <option value="publicado" @selected($estado === 'publicado')>Publicados</option>
             <option value="programado" @selected($estado === 'programado')>Programados</option>
             <option value="borrador" @selected($estado === 'borrador')>Borradores</option>
         </select>
 
-        <select name="anio" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+        <select name="anio" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm sm:w-auto">
             <option value="" @selected($anio === '')>Todos los destinatarios</option>
             <option value="general" @selected($anio === 'general')>General</option>
             @foreach (\App\Enums\AnioCursada::cases() as $anioCaso)
@@ -41,7 +41,7 @@
             @endforeach
         </select>
 
-        <button type="submit" class="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50">
+        <button type="submit" class="w-full rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50 sm:w-auto">
             Filtrar
         </button>
     </form>
@@ -73,11 +73,11 @@
                         </td>
                         <td class="px-4 py-3 text-slate-700">{{ $aviso->etiquetaDestinatario() }}</td>
                         <td class="px-4 py-3">
-                            <span class="rounded-full px-2.5 py-0.5 text-xs font-medium {{ $aviso->clasesEstado() }}">
+                            <span class="whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium {{ $aviso->clasesEstado() }}">
                                 {{ $aviso->etiquetaEstado() }}
                             </span>
                         </td>
-                        <td class="px-4 py-3 text-xs text-slate-600">
+                        <td class="whitespace-nowrap px-4 py-3 text-xs text-slate-600">
                             @if ($aviso->estaPublicado())
                                 Publicado: {{ $aviso->publicado_en->format('d/m/Y H:i') }}
                                 @if ($aviso->fueEditado())

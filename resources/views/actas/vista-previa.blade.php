@@ -38,7 +38,7 @@
         'leidos' => $datos['total_alumnos'], 'control' => $datos['control'],
     ])
 
-    <section class="mt-4 grid max-w-4xl gap-3 sm:grid-cols-3 lg:grid-cols-6">
+    <section class="mt-4 grid max-w-4xl grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         @foreach ([
             ['A cargar', $resumen['a_cargar']],
             ['Sin cambios', $resumen['sin_cambios']],
@@ -104,7 +104,7 @@
                                     <td class="py-2 pr-4">{{ $c['hoja'] }} · {{ $c['celda'] }}</td>
                                     <td class="py-2 pr-4">{{ $c['actual'] }}</td>
                                     <td class="py-2 pr-4">{{ $c['nota'] }}</td>
-                                    <td class="py-2">
+                                    <td class="whitespace-nowrap py-2">
                                         <label class="mr-3"><input type="radio" name="decision[{{ $c['legajo'] }}]" value="conservar" checked> Conservar</label>
                                         <label><input type="radio" name="decision[{{ $c['legajo'] }}]" value="sobrescribir"> Sobrescribir</label>
                                     </td>

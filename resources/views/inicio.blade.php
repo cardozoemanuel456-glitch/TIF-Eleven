@@ -83,7 +83,7 @@
                 @else
                     <ul class="divide-y divide-slate-100">
                         @foreach ($proximosEventos as $evento)
-                            <li class="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0 text-sm">
+                            <li class="flex flex-col gap-1 py-2.5 first:pt-0 last:pb-0 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                                 <div class="flex min-w-0 items-center gap-2.5">
                                     <span class="shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium {{ $evento->tipo->clasesBadge() }}">
                                         {{ $evento->tipo->etiqueta() }}
