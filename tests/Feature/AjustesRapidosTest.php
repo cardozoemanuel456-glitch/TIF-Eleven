@@ -35,6 +35,16 @@ class AjustesRapidosTest extends TestCase
             ->assertSee('data-mostrar-password="password_confirmation"', false);
     }
 
+    public function test_el_cambio_de_contrasena_tiene_el_boton_para_ver_la_contrasena(): void
+    {
+        $alumno = User::factory()->conRol(Rol::Alumno)->create();
+
+        $this->actingAs($alumno)
+            ->get(route('password.cambiar'))
+            ->assertOk()
+            ->assertSee('data-mostrar-password="password_actual"', false);
+    }
+
     public function test_la_administracion_de_usuarios_esta_en_la_barra_lateral_solo_para_administracion(): void
     {
         $administrador = User::factory()->conRol(Rol::Administrador)->create();
