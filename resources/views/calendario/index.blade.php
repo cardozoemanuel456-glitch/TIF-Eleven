@@ -68,6 +68,45 @@
         html.dark .fc-theme-standard .fc-list-day-cushion {
             background-color: #0f172a;
         }
+        .fc .fc-daygrid-day {
+            transition: background-color 150ms ease;
+        }
+        .fc .fc-daygrid-day:hover {
+            background-color: #f1f5f9;
+        }
+        html.dark .fc .fc-daygrid-day:hover {
+            background-color: rgba(51, 65, 85, 0.45);
+        }
+        .fc-puede-crear .fc-daygrid-day {
+            cursor: pointer;
+        }
+        .fc-puede-crear .fc-daygrid-day-frame {
+            position: relative;
+        }
+        .fc-puede-crear .fc-daygrid-day-frame::before {
+            content: '+';
+            position: absolute;
+            top: 6px;
+            left: 6px;
+            width: 20px;
+            height: 20px;
+            border-radius: 0.375rem;
+            background-color: #1F4E8C;
+            color: #ffffff;
+            font-size: 0.85rem;
+            font-weight: 600;
+            line-height: 18px;
+            text-align: center;
+            opacity: 0;
+            transform: scale(0.85);
+            transition: opacity 150ms ease, transform 150ms ease;
+            pointer-events: none;
+            z-index: 4;
+        }
+        .fc-puede-crear .fc-daygrid-day:hover .fc-daygrid-day-frame::before {
+            opacity: 0.9;
+            transform: scale(1);
+        }
     </style>
 @endpush
 
@@ -141,7 +180,7 @@
     {{-- Tarjeta principal del calendario (Maqueta 12) --}}
     <div class="grid gap-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:grid-cols-3 md:p-7">
         <div class="lg:col-span-2 min-w-0">
-            <div id="calendario-eleven" class="min-h-[520px]"></div>
+            <div id="calendario-eleven" class="min-h-[520px]{{ $puedeGestionar ? ' fc-puede-crear' : '' }}"></div>
             <p class="mt-3 text-xs text-slate-500">
                 Los tipos se distinguen por color y por rótulo: feriado, receso, inicio y fin de clases, parcial, mesa de examen. Sin año elegido, el evento es general.
             </p>

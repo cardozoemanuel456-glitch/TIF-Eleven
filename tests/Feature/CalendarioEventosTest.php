@@ -304,4 +304,26 @@ class CalendarioEventosTest extends TestCase
             ->assertSee('Nuevo aviso')
             ->assertDontSee('Nuevo evento');
     }
+
+    public function test_calendario_activa_indicador_hover_de_creacion_solo_para_preceptoria_y_admin(): void
+    {
+        foreach ([Rol::Preceptor, Rol::Administrador] as $rolAutorizado) {
+            $actor = User::factory()->conRol($rolAutorizado)->create();
+
+            $this->actingAs($actor)
+                ->get('/calendario')
+                ->assertOk()
+                ->assertSee('id="calendario-eleven" class="min-h-[520px] fc-puede-crear"', false);
+        }
+
+        foreach ([
+            User::factory()->alumno(AnioCursada::Primero)->create(),
+            User::factory()->conRol(Rol::Profesor)->create(),
+        ] as $soloLectura) {
+            $this->actingAs($soloLectura)
+                ->get('/calendario')
+                ->assertOk()
+                ->assertSee('id="calendario-eleven" class="min-h-[520px]"', false);
+        }
+    }
 }
