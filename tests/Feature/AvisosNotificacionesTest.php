@@ -415,4 +415,17 @@ class AvisosNotificacionesTest extends TestCase
             ->assertDontSee($pendiente->titulo)
             ->assertDontSee('Marcar todos como leídos');
     }
+
+    public function test_formulario_de_avisos_muestra_contadores_de_caracteres_en_vivo(): void
+    {
+        $admin = User::factory()->conRol(Rol::Administrador)->create();
+
+        $this->actingAs($admin)
+            ->get('/gestion/avisos/crear')
+            ->assertOk()
+            ->assertSee('largoTitulo', false)
+            ->assertSee('/ 150', false)
+            ->assertSee('largoContenido', false)
+            ->assertSee('/ 5000', false);
+    }
 }
