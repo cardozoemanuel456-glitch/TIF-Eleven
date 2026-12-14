@@ -15,6 +15,14 @@
             --fc-button-active-border-color: #1F4E8C;
             --fc-today-bg-color: #eff6ff;
             font-family: inherit;
+            max-width: 100%;
+        }
+        .fc .fc-header-toolbar {
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .fc .fc-button {
+            white-space: nowrap;
         }
         .fc .fc-button-primary:not(:disabled).fc-button-active,
         .fc .fc-button-primary:not(:disabled):active {
@@ -107,6 +115,54 @@
             opacity: 0.9;
             transform: scale(1);
         }
+        @media (max-width: 767px) {
+            #calendario-eleven {
+                min-height: 360px;
+            }
+            .fc .fc-header-toolbar {
+                flex-wrap: wrap;
+                gap: 0.5rem;
+                margin-bottom: 1rem;
+            }
+            .fc .fc-header-toolbar .fc-toolbar-chunk:nth-child(2) {
+                order: -1;
+                flex: 1 0 100%;
+                text-align: center;
+            }
+            .fc .fc-header-toolbar .fc-toolbar-chunk:nth-child(1),
+            .fc .fc-header-toolbar .fc-toolbar-chunk:nth-child(3) {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 0.35rem;
+                max-width: 100%;
+            }
+            .fc .fc-header-toolbar .fc-toolbar-chunk:nth-child(3) {
+                margin-left: auto;
+            }
+            .fc .fc-toolbar-title {
+                font-size: 1.1rem;
+                line-height: 1.3;
+            }
+            .fc .fc-button {
+                padding: 0.35rem 0.6rem;
+                font-size: 0.8125rem;
+                line-height: 1.25;
+                white-space: nowrap;
+            }
+            .fc .fc-col-header-cell-cushion {
+                padding: 0.35rem 0.125rem;
+                font-size: 0.72rem;
+            }
+            .fc .fc-daygrid-day-number {
+                font-size: 0.75rem;
+                padding: 2px 4px;
+            }
+            .fc .fc-daygrid-event {
+                font-size: 0.7rem;
+                padding: 1px 3px;
+            }
+        }
     </style>
 @endpush
 
@@ -140,11 +196,11 @@
 
     {{-- Filtros de visualización (M2-02 y M2-03) --}}
     <form id="form-filtros-calendario" method="GET" action="{{ route('calendario.index') }}"
-          class="mb-5 flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          class="mb-5 flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-4">
         @if ($usuario->esPersonal())
-            <div>
+            <div class="w-full sm:w-auto">
                 <label for="filtro-anio" class="block text-xs font-medium text-slate-600">Año</label>
-                <select id="filtro-anio" name="anio" class="mt-1 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm">
+                <select id="filtro-anio" name="anio" class="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm sm:w-auto">
                     <option value="" @selected($filtroAnio === '')>Todos</option>
                     <option value="general" @selected($filtroAnio === 'general')>Solo generales</option>
                     @foreach (\App\Enums\AnioCursada::cases() as $anioCaso)
@@ -156,9 +212,9 @@
             </div>
         @endif
 
-        <div>
+        <div class="w-full sm:w-auto">
             <label for="filtro-tipo" class="block text-xs font-medium text-slate-600">Tipo de fecha</label>
-            <select id="filtro-tipo" name="tipo" class="mt-1 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm">
+            <select id="filtro-tipo" name="tipo" class="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm sm:w-auto">
                 <option value="" @selected($filtroTipo === '')>Todos los tipos</option>
                 @foreach ($tipos as $tipoCaso)
                     <option value="{{ $tipoCaso->value }}" @selected($filtroTipo === $tipoCaso->value)>
@@ -168,7 +224,7 @@
             </select>
         </div>
 
-        <button type="submit" class="rounded-md bg-[#1F4E8C] px-4 py-1.5 text-sm font-medium text-white hover:bg-[#12263F]">
+        <button type="submit" class="w-full rounded-md bg-[#1F4E8C] px-4 py-1.5 text-sm font-medium text-white hover:bg-[#12263F] sm:w-auto">
             Filtrar
         </button>
 
@@ -178,7 +234,7 @@
     </form>
 
     {{-- Tarjeta principal del calendario (Maqueta 12) --}}
-    <div class="grid gap-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:grid-cols-3 md:p-7">
+    <div class="grid gap-6 overflow-hidden rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-5 lg:grid-cols-3 md:p-7">
         <div class="lg:col-span-2 min-w-0">
             <div id="calendario-eleven" class="min-h-[520px]{{ $puedeGestionar ? ' fc-puede-crear' : '' }}"></div>
             <p class="mt-3 text-xs text-slate-500">
@@ -248,7 +304,7 @@
 
     {{-- Modal de detalle del evento --}}
     <div id="modal-evento" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4" role="dialog" aria-modal="true">
-        <div class="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-xl">
+        <div class="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xl sm:p-6">
             <div class="flex items-start justify-between gap-3">
                 <div>
                     <span id="modal-evento-tipo" class="inline-block rounded-full border px-2.5 py-0.5 text-xs font-medium"></span>
@@ -500,6 +556,15 @@
             }
 
             if (typeof FullCalendar !== 'undefined' && contenedor) {
+                function textosBotonesCalendario() {
+                    const esMovil = window.innerWidth < 640;
+                    return {
+                        today: 'Hoy',
+                        month: esMovil ? 'Mes' : 'Vista mensual',
+                        list: esMovil ? 'Lista' : 'Vista de lista',
+                    };
+                }
+
                 calendario = new FullCalendar.Calendar(contenedor, {
                     locale: 'es',
                     initialView: window.innerWidth < 640 ? 'listMonth' : 'dayGridMonth',
@@ -511,10 +576,9 @@
                         center: 'title',
                         right: 'dayGridMonth,listMonth',
                     },
-                    buttonText: {
-                        today: 'Hoy',
-                        month: 'Vista mensual',
-                        list: 'Vista de lista',
+                    buttonText: textosBotonesCalendario(),
+                    windowResize: function () {
+                        calendario.setOption('buttonText', textosBotonesCalendario());
                     },
                     noEventsContent: 'No hay eventos académicos en este período.',
                     events: function (info, successCallback, failureCallback) {
