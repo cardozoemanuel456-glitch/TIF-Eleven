@@ -1,7 +1,6 @@
 @extends('layouts.auth')
 
 @section('titulo', 'Recuperar contraseña · Eleven')
-@section('pagina', 'olvide-password')
 @section('posicion', '-1')
 
 @section('contenido')
@@ -31,7 +30,7 @@
     </form>
 
     <div class="mt-6 space-y-2 border-t border-slate-100 pt-5 text-sm">
-        <p><a href="{{ route('login') }}" class="text-[#1F4E8C] underline">Volver a ingresar</a></p>
+        <p><a href="{{ route('login') }}" data-auth-enlace class="text-[#1F4E8C] underline">Volver a ingresar</a></p>
         <p class="text-xs text-slate-600">¿No tenés correo registrado? Pedí una contraseña temporal en preceptoría.</p>
     </div>
 @endsection

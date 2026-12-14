@@ -40,16 +40,20 @@
     }
 </style>
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        document.querySelectorAll('[data-mostrar-password]').forEach(function (boton) {
-            boton.addEventListener('click', function () {
-                var campo = document.getElementById(boton.dataset.mostrarPassword);
-                var mostrar = campo.type === 'password';
+    /* Delegado en el documento: también sirve para botones agregados después de cargar la página. */
+    document.addEventListener('click', function (evento) {
+        var boton = evento.target.closest('[data-mostrar-password]');
 
-                campo.type = mostrar ? 'text' : 'password';
-                boton.setAttribute('aria-pressed', mostrar ? 'true' : 'false');
-                boton.setAttribute('aria-label', mostrar ? 'Ocultar contraseña' : 'Mostrar contraseña');
-            });
-        });
+        if (!boton) {
+            return;
+        }
+
+        var campo = boton.parentElement.querySelector('#' + boton.dataset.mostrarPassword)
+            || document.getElementById(boton.dataset.mostrarPassword);
+        var mostrar = campo.type === 'password';
+
+        campo.type = mostrar ? 'text' : 'password';
+        boton.setAttribute('aria-pressed', mostrar ? 'true' : 'false');
+        boton.setAttribute('aria-label', mostrar ? 'Ocultar contraseña' : 'Mostrar contraseña');
     });
 </script>

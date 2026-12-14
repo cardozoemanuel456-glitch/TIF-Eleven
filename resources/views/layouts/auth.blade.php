@@ -1,9 +1,10 @@
 {{--
     Layout de las páginas de acceso (login, registro, recuperar y restablecer contraseña).
 
-    Cada página indica su "posición" (-1 izquierda, 0 centro, 1 derecha). Al navegar entre
-    ellas, la tarjeta se desliza hacia el lado de la página nueva y el logo del fondo se
-    mueve hacia el lado opuesto (View Transitions entre documentos).
+    Cada página indica su "posición" (-1 izquierda, 0 centro, 1 derecha). Los enlaces con
+    data-auth-enlace no recargan la página: se trae la tarjeta nueva y las dos se desplazan
+    juntas hacia el costado, mientras el logo del fondo se mueve hacia el lado opuesto.
+    Sin JavaScript (o si algo falla) los enlaces navegan de la forma normal.
 --}}
 <!DOCTYPE html>
 <html lang="es" data-posicion="@yield('posicion', '0')" style="--posicion: @yield('posicion', '0')">
@@ -13,58 +14,15 @@
     <title>@yield('titulo', 'Eleven')</title>
     @include('partials.tema-head')
     @include('partials.ojo-password')
-    <script>
-        (function () {
-            var clave = 'eleven-auth-posicion';
-            var posicion = Number(document.documentElement.dataset.posicion);
-
-            function leerAnterior() {
-                try {
-                    var anterior = sessionStorage.getItem(clave);
-                    sessionStorage.removeItem(clave);
-
-                    return anterior;
-                } catch (error) {
-                    return null;
-                }
-            }
-
-            window.addEventListener('pagereveal', function (evento) {
-                var anterior = leerAnterior();
-
-                if (!evento.viewTransition) {
-                    return;
-                }
-
-                document.documentElement.classList.add('auth-con-transicion');
-
-                if (anterior === null || !evento.viewTransition.types) {
-                    return;
-                }
-
-                var diferencia = posicion - Number(anterior);
-
-                if (diferencia > 0) {
-                    evento.viewTransition.types.add('adelante');
-                } else if (diferencia < 0) {
-                    evento.viewTransition.types.add('atras');
-                }
-            });
-
-            window.addEventListener('pageswap', function () {
-                try {
-                    sessionStorage.setItem(clave, String(posicion));
-                } catch (error) {
-                    /* Sin almacenamiento la transición queda como un fundido simple. */
-                }
-            });
-        })();
-    </script>
     <style>
-        /* Fondo: el logo flota suavemente y las esquinas se desplazan apenas. */
+        body {
+            overflow-x: clip;
+        }
+
+        /* Fondo: el logo flota suavemente y se corre hacia el lado opuesto a la tarjeta. */
         .auth-logo-fondo {
             transform: translate(calc(-50% + var(--posicion) * min(24vw, 280px)), -50%);
-            view-transition-name: auth-logo;
+            transition: transform 900ms cubic-bezier(0.65, 0, 0.35, 1);
         }
 
         .auth-logo-flotar {
@@ -80,12 +38,21 @@
             animation: auth-deriva-inferior 12s ease-in-out infinite alternate;
         }
 
+        /* Las tarjetas comparten la misma celda: durante el desplazamiento quedan una al lado de la otra. */
+        .auth-escenario {
+            display: grid;
+            place-items: center;
+        }
+
+        .auth-escenario > .auth-tarjeta {
+            grid-area: 1 / 1;
+        }
+
         .auth-tarjeta {
-            view-transition-class: tarjeta;
             animation: auth-entrada 500ms cubic-bezier(0, 0, 0.2, 1) both;
         }
 
-        .auth-con-transicion .auth-tarjeta {
+        .auth-tarjeta.auth-sin-entrada {
             animation: none;
         }
 
@@ -123,62 +90,6 @@
             filter: brightness(2.2);
         }
 
-        /* Transición entre páginas de acceso. */
-        @view-transition {
-            navigation: auto;
-        }
-
-        ::view-transition-group(auth-logo) {
-            animation-duration: 900ms;
-            animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-        }
-
-        /* Hacia una página a la derecha: la tarjeta actual sale por la izquierda y la nueva entra desde la derecha. */
-        html:active-view-transition-type(adelante)::view-transition-old(*.tarjeta) {
-            animation: auth-salir-izquierda 320ms cubic-bezier(0.4, 0, 1, 1) both;
-        }
-
-        html:active-view-transition-type(adelante)::view-transition-new(*.tarjeta) {
-            animation: auth-entrar-derecha 620ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
-        }
-
-        /* Hacia una página a la izquierda: el movimiento inverso. */
-        html:active-view-transition-type(atras)::view-transition-old(*.tarjeta) {
-            animation: auth-salir-derecha 320ms cubic-bezier(0.4, 0, 1, 1) both;
-        }
-
-        html:active-view-transition-type(atras)::view-transition-new(*.tarjeta) {
-            animation: auth-entrar-izquierda 620ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
-        }
-
-        @keyframes auth-salir-izquierda {
-            to {
-                opacity: 0;
-                transform: translateX(-120px);
-            }
-        }
-
-        @keyframes auth-salir-derecha {
-            to {
-                opacity: 0;
-                transform: translateX(120px);
-            }
-        }
-
-        @keyframes auth-entrar-derecha {
-            from {
-                opacity: 0;
-                transform: translateX(120px);
-            }
-        }
-
-        @keyframes auth-entrar-izquierda {
-            from {
-                opacity: 0;
-                transform: translateX(-120px);
-            }
-        }
-
         @media (prefers-reduced-motion: reduce) {
             .auth-logo-flotar,
             .auth-esquina-superior,
@@ -187,10 +98,8 @@
                 animation: none;
             }
 
-            ::view-transition-group(*),
-            ::view-transition-old(*),
-            ::view-transition-new(*) {
-                animation: none !important;
+            .auth-logo-fondo {
+                transition: none;
             }
         }
     </style>
@@ -221,17 +130,180 @@
         </svg>
     </div>
 
-    <main class="auth-tarjeta relative z-10 w-full @yield('ancho', 'max-w-md') rounded-2xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-900/10 sm:p-10"
-          style="view-transition-name: tarjeta-@yield('pagina', 'acceso')">
-        <div class="mb-6 flex items-center gap-3">
-            <img src="{{ asset('images/logo-eleven-azul.png') }}" alt="" class="h-11 w-11 shrink-0">
-            <div>
-                <p class="text-2xl font-semibold text-[#12263F]">Eleven</p>
-                <p class="text-xs text-slate-600">@yield('subtitulo', 'Portal de la subsede Formosa · Tecnicatura en Programación')</p>
+    <div id="auth-escenario" class="auth-escenario relative z-10 w-full">
+        <main class="auth-tarjeta w-full @yield('ancho', 'max-w-md') rounded-2xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-900/10 sm:p-10">
+            <div class="mb-6 flex items-center gap-3">
+                <img src="{{ asset('images/logo-eleven-azul.png') }}" alt="" class="h-11 w-11 shrink-0">
+                <div>
+                    <p class="text-2xl font-semibold text-[#12263F]">Eleven</p>
+                    <p class="text-xs text-slate-600">@yield('subtitulo', 'Portal de la subsede Formosa · Tecnicatura en Programación')</p>
+                </div>
             </div>
-        </div>
 
-        @yield('contenido')
-    </main>
+            @yield('contenido')
+        </main>
+    </div>
+
+    <script>
+        (function () {
+            var escenario = document.getElementById('auth-escenario');
+            var raiz = document.documentElement;
+            var duracion = 750;
+            var curva = 'cubic-bezier(0.65, 0, 0.35, 1)';
+            var animando = false;
+
+            if (!window.fetch || !window.DOMParser || !history.pushState || !Element.prototype.animate) {
+                return;
+            }
+
+            history.replaceState({ auth: true }, '', location.href);
+
+            var precargadas = {};
+
+            function navegarNormal(url) {
+                location.href = url;
+            }
+
+            function traer(url) {
+                return fetch(url, { headers: { Accept: 'text/html' }, credentials: 'same-origin' })
+                    .then(function (respuesta) {
+                        if (!respuesta.ok || respuesta.redirected) {
+                            throw new Error('navegación normal');
+                        }
+
+                        return respuesta.text();
+                    });
+            }
+
+            /* Trae de antemano las páginas enlazadas para que el desplazamiento empiece sin espera. */
+            function precargarEnlaces() {
+                escenario.querySelectorAll('a[data-auth-enlace]').forEach(function (enlace) {
+                    if (!precargadas[enlace.href]) {
+                        precargadas[enlace.href] = traer(enlace.href);
+                        precargadas[enlace.href].catch(function () {
+                            delete precargadas[enlace.href];
+                        });
+                    }
+                });
+            }
+
+            function moverHacia(url, agregarAlHistorial) {
+                if (animando) {
+                    return;
+                }
+
+                animando = true;
+
+                var pedido = precargadas[url] || traer(url);
+                delete precargadas[url];
+
+                pedido
+                    .then(function (html) {
+                        var documento = new DOMParser().parseFromString(html, 'text/html');
+                        var nueva = documento.querySelector('.auth-tarjeta');
+                        var actual = escenario.querySelector('.auth-tarjeta');
+
+                        if (!nueva || !actual) {
+                            throw new Error('navegación normal');
+                        }
+
+                        var posicionNueva = Number(documento.documentElement.dataset.posicion);
+                        var direccion = Math.sign(posicionNueva - Number(raiz.dataset.posicion)) || 1;
+                        var reducir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                        var distancia = window.innerWidth / 2 + Math.max(actual.offsetWidth, 448) / 2 + 48;
+
+                        nueva = document.importNode(nueva, true);
+                        nueva.classList.add('auth-sin-entrada');
+                        actual.classList.add('auth-sin-entrada');
+                        actual.inert = true;
+                        /*
+                         * La tarjeta que entra flota sobre la actual (no la empuja) y ya ocupa la altura
+                         * donde va a quedar: centrada en la pantalla, o arriba si es más alta que ella.
+                         */
+                        nueva.style.position = 'absolute';
+                        nueva.style.left = '0';
+                        nueva.style.right = '0';
+                        nueva.style.marginInline = 'auto';
+                        escenario.appendChild(nueva);
+
+                        var relleno = parseFloat(getComputedStyle(document.body).paddingTop) || 0;
+                        var arribaFinal = Math.max(relleno, (window.innerHeight - nueva.offsetHeight) / 2);
+                        var arribaEscenario = escenario.getBoundingClientRect().top + window.scrollY;
+
+                        nueva.style.top = (arribaFinal - arribaEscenario) + 'px';
+
+                        document.title = documento.title;
+                        raiz.dataset.posicion = String(posicionNueva);
+                        raiz.style.setProperty('--posicion', String(posicionNueva));
+
+                        if (agregarAlHistorial) {
+                            history.pushState({ auth: true }, '', url);
+                        }
+
+                        var terminar = function () {
+                            actual.remove();
+                            ['position', 'left', 'right', 'top', 'marginInline'].forEach(function (propiedad) {
+                                nueva.style[propiedad] = '';
+                            });
+                            animando = false;
+
+                            var foco = nueva.querySelector('[autofocus]');
+
+                            if (foco) {
+                                foco.focus({ preventScroll: true });
+                            }
+
+                            precargarEnlaces();
+                        };
+
+                        if (reducir) {
+                            terminar();
+
+                            return;
+                        }
+
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+
+                        var opciones = { duration: duracion, easing: curva };
+
+                        actual.animate(
+                            [{ transform: 'translateX(0)' }, { transform: 'translateX(' + (-direccion * distancia) + 'px)' }],
+                            opciones
+                        );
+
+                        nueva.animate(
+                            [{ transform: 'translateX(' + (direccion * distancia) + 'px)' }, { transform: 'translateX(0)' }],
+                            opciones
+                        ).finished.then(terminar, terminar);
+                    })
+                    .catch(function () {
+                        animando = false;
+                        navegarNormal(url);
+                    });
+            }
+
+            document.addEventListener('click', function (evento) {
+                var enlace = evento.target.closest('a[data-auth-enlace]');
+
+                if (!enlace || evento.defaultPrevented || evento.button !== 0
+                    || evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey) {
+                    return;
+                }
+
+                evento.preventDefault();
+                moverHacia(enlace.href, true);
+            });
+
+            window.addEventListener('load', precargarEnlaces);
+
+            window.addEventListener('popstate', function (evento) {
+                if (evento.state && evento.state.auth) {
+                    moverHacia(location.href, false);
+                } else {
+                    location.reload();
+                }
+            });
+        })();
+    </script>
 </body>
 </html>

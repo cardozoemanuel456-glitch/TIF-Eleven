@@ -1,7 +1,6 @@
 @extends('layouts.auth')
 
 @section('titulo', 'Ingresar · Eleven')
-@section('pagina', 'login')
 @section('posicion', '0')
 
 @section('contenido')
@@ -64,11 +63,11 @@
 
     <div class="mt-6 space-y-2 border-t border-slate-100 pt-5 text-sm">
         <p>
-            <a href="{{ route('password.request') }}" class="text-[#1F4E8C] underline">¿Olvidaste tu contraseña?</a>
+            <a href="{{ route('password.request') }}" data-auth-enlace class="text-[#1F4E8C] underline">¿Olvidaste tu contraseña?</a>
         </p>
         <p>
             ¿Sos alumno y todavía no tenés cuenta?
-            <a href="{{ route('registro.create') }}" class="text-[#1F4E8C] underline">Registrate</a>
+            <a href="{{ route('registro.create') }}" data-auth-enlace class="text-[#1F4E8C] underline">Registrate</a>
         </p>
         <p class="text-xs text-slate-600">¿Problemas para entrar? Consultá en preceptoría.</p>
     </div>

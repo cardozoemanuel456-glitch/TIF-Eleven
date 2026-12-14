@@ -1,7 +1,6 @@
 @extends('layouts.auth')
 
 @section('titulo', 'Registro · Eleven')
-@section('pagina', 'registro')
 @section('posicion', '1')
 @section('subtitulo', 'Registro de alumnos · Tecnicatura en Programación, subsede Formosa')
 
@@ -87,7 +86,7 @@
 
     <div class="mt-6 space-y-2 border-t border-slate-100 pt-5 text-sm">
         <p>
-            ¿Ya tenés cuenta? <a href="{{ route('login') }}" class="text-[#1F4E8C] underline">Ingresar</a>
+            ¿Ya tenés cuenta? <a href="{{ route('login') }}" data-auth-enlace class="text-[#1F4E8C] underline">Ingresar</a>
         </p>
         <p class="text-xs text-slate-600">
             Tu cuenta quedará pendiente hasta que verifiques tu correo y Preceptoría la apruebe.

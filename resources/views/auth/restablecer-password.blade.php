@@ -1,7 +1,6 @@
 @extends('layouts.auth')
 
 @section('titulo', 'Nueva contraseña · Eleven')
-@section('pagina', 'restablecer-password')
 @section('posicion', '-1')
 
 @php
@@ -49,6 +48,6 @@
     </form>
 
     <div class="mt-6 border-t border-slate-100 pt-5 text-sm">
-        <a href="{{ route('login') }}" class="text-[#1F4E8C] underline">Volver a ingresar</a>
+        <a href="{{ route('login') }}" data-auth-enlace class="text-[#1F4E8C] underline">Volver a ingresar</a>
     </div>
 @endsection
