@@ -148,6 +148,7 @@ class CalendarioAvisosService
             'contenido' => $datos['contenido'],
             'anio_cursada' => $datos['anio_cursada'] ?? null,
             'evento_id' => $datos['evento_id'] ?? null,
+            'fijado' => (bool) ($datos['fijado'] ?? false),
         ]);
 
         $aviso->forceFill([
@@ -182,12 +183,18 @@ class CalendarioAvisosService
     {
         $yaEstabaPublicado = $aviso->estaPublicado();
 
-        $aviso->fill([
+        $campos = [
             'titulo' => $datos['titulo'],
             'contenido' => $datos['contenido'],
             'anio_cursada' => $datos['anio_cursada'] ?? null,
             'evento_id' => $datos['evento_id'] ?? null,
-        ]);
+        ];
+
+        if (array_key_exists('fijado', $datos)) {
+            $campos['fijado'] = (bool) $datos['fijado'];
+        }
+
+        $aviso->fill($campos);
 
         if ($yaEstabaPublicado) {
             $aviso->forceFill([
@@ -251,6 +258,19 @@ class CalendarioAvisosService
         Log::info('aviso.eliminado', ['actor' => $actor->id, 'aviso' => $avisoId]);
     }
 
+    public function alternarFijado(Aviso $aviso, User $actor): Aviso
+    {
+        $aviso->forceFill(['fijado' => ! $aviso->fijado])->save();
+
+        Log::info('aviso.fijado_cambiado', [
+            'actor' => $actor->id,
+            'aviso' => $aviso->id,
+            'fijado' => $aviso->fijado,
+        ]);
+
+        return $aviso;
+    }
+
     public function marcarAvisoComoLeido(Aviso $aviso, User $usuario): void
     {
         AvisoLectura::firstOrCreate(
@@ -265,6 +285,37 @@ class CalendarioAvisosService
         if ($noLeidas->isNotEmpty()) {
             $noLeidas->markAsRead();
         }
+    }
+
+    public function marcarTodosLosAvisosComoLeidos(User $usuario): int
+    {
+        $pendientesIds = Aviso::query()
+            ->publicados()
+            ->visiblesPara($usuario)
+            ->whereDoesntHave('lecturas', fn ($q) => $q->where('user_id', $usuario->id))
+            ->pluck('id');
+
+        if ($pendientesIds->isEmpty()) {
+            return 0;
+        }
+
+        $ahora = now();
+        foreach ($pendientesIds as $avisoId) {
+            AvisoLectura::firstOrCreate(
+                ['aviso_id' => $avisoId, 'user_id' => $usuario->id],
+                ['leido_en' => $ahora],
+            );
+        }
+
+        $noLeidas = $usuario->unreadNotifications()
+            ->get()
+            ->filter(fn (DatabaseNotification $n): bool => in_array($n->data['aviso_id'] ?? null, $pendientesIds->all(), true));
+
+        if ($noLeidas->isNotEmpty()) {
+            $noLeidas->markAsRead();
+        }
+
+        return $pendientesIds->count();
     }
 
     /**

@@ -16,8 +16,18 @@
             </p>
         </div>
 
-        @if ($puedeGestionar)
-            <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+            @if ($sinLeerTotal > 0)
+                <form method="POST" action="{{ route('avisos.leer-todos') }}">
+                    @csrf
+                    <button type="submit"
+                            class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                        Marcar todos como leídos ({{ $sinLeerTotal }})
+                    </button>
+                </form>
+            @endif
+
+            @if ($puedeGestionar)
                 <a href="{{ route('gestion.avisos.index') }}"
                    class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
                     <span>Gestionar avisos</span>
@@ -31,13 +41,20 @@
                    class="inline-flex items-center gap-1.5 rounded-lg bg-[#1F4E8C] px-3.5 py-2 text-sm font-medium text-white shadow-sm hover:bg-[#12263F]">
                     <span>+</span> Nuevo aviso
                 </a>
-            </div>
-        @endif
+            @endif
+        </div>
     </div>
 
-    @if ($usuario->esPersonal())
-        <form method="GET" action="{{ route('avisos.index') }}"
-              class="mb-5 flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <form method="GET" action="{{ route('avisos.index') }}"
+          class="mb-5 flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div class="min-w-[220px] flex-1">
+            <label for="q" class="block text-xs font-medium text-slate-600">Buscar</label>
+            <input id="q" type="search" name="q" value="{{ $q }}"
+                   placeholder="Buscar por título o contenido..."
+                   class="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm">
+        </div>
+
+        @if ($usuario->esPersonal())
             <div>
                 <label for="anio" class="block text-xs font-medium text-slate-600">Destinatario</label>
                 <select id="anio" name="anio" class="mt-1 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm">
@@ -50,14 +67,22 @@
                     @endforeach
                 </select>
             </div>
+        @endif
+
+        <label class="inline-flex items-center gap-2 pb-1.5 text-sm text-slate-700">
+            <input type="checkbox" name="sin_leer" value="1" class="rounded border-slate-300" @checked($soloSinLeer)>
+            <span>Solo sin leer</span>
+        </label>
+
+        <div class="flex items-center gap-2">
             <button type="submit" class="rounded-md bg-[#1F4E8C] px-4 py-1.5 text-sm font-medium text-white hover:bg-[#12263F]">
                 Filtrar
             </button>
-            @if ($filtroAnio !== '')
+            @if ($q !== '' || $soloSinLeer || $filtroAnio !== '')
                 <a href="{{ route('avisos.index') }}" class="px-2 py-1.5 text-sm text-slate-600 underline">Limpiar</a>
             @endif
-        </form>
-    @endif
+        </div>
+    </form>
 
     <div class="max-w-4xl space-y-3">
         @forelse ($avisos as $aviso)
@@ -68,6 +93,11 @@
                         <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
                             {{ $aviso->etiquetaDestinatario() }}
                         </span>
+                        @if ($aviso->fijado)
+                            <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                                Fijado
+                            </span>
+                        @endif
                         @if (! $leido)
                             <span class="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-[#1F4E8C]">
                                 Sin leer

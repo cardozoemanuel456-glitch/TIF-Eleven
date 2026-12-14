@@ -11,11 +11,19 @@
         'programado_para',
         isset($aviso) && $aviso->programado_para ? $aviso->programado_para->format('Y-m-d\TH:i') : ''
     );
+    $tituloInicial = (string) old('titulo', $aviso->titulo ?? '');
+    $contenidoInicial = (string) old('contenido', $aviso->contenido ?? '');
 @endphp
 
-<div>
-    <label for="titulo" class="block text-sm font-medium">Título del aviso</label>
-    <input id="titulo" name="titulo" type="text" value="{{ old('titulo', $aviso->titulo ?? '') }}"
+<div x-data="{ largoTitulo: @js(mb_strlen($tituloInicial)) }">
+    <div class="flex items-center justify-between gap-2">
+        <label for="titulo" class="block text-sm font-medium">Título del aviso</label>
+        <span class="text-xs" :class="largoTitulo >= 135 ? 'font-medium text-amber-700' : 'text-slate-500'">
+            <span x-text="largoTitulo">{{ mb_strlen($tituloInicial) }}</span> / 150
+        </span>
+    </div>
+    <input id="titulo" name="titulo" type="text" value="{{ $tituloInicial }}"
+           @input="largoTitulo = $event.target.value.length"
            required maxlength="150" placeholder="Ej.: Inscripción a mesas de examen del turno noviembre" class="{{ $campo }}">
     @error('titulo') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
 </div>
@@ -48,13 +56,28 @@
     </div>
 </div>
 
-<div>
-    <label for="contenido" class="block text-sm font-medium">Contenido</label>
+<div x-data="{ largoContenido: @js(mb_strlen($contenidoInicial)) }">
+    <div class="flex items-center justify-between gap-2">
+        <label for="contenido" class="block text-sm font-medium">Contenido</label>
+        <span class="text-xs" :class="largoContenido >= 4500 ? 'font-medium text-amber-700' : 'text-slate-500'">
+            <span x-text="largoContenido">{{ mb_strlen($contenidoInicial) }}</span> / 5000
+        </span>
+    </div>
     <textarea id="contenido" name="contenido" rows="7" required maxlength="5000"
+              @input="largoContenido = $event.target.value.length"
               placeholder="Escribí el texto del comunicado. Las direcciones web (https://...) se convierten automáticamente en enlaces."
-              class="{{ $campo }}">{{ old('contenido', $aviso->contenido ?? '') }}</textarea>
+              class="{{ $campo }}">{{ $contenidoInicial }}</textarea>
     <p class="mt-1 text-xs text-slate-500">Texto plano (máximo 5.000 caracteres, sin datos personales ni adjuntos).</p>
     @error('contenido') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+</div>
+
+<div class="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
+    <input type="hidden" name="fijado" value="0">
+    <label class="inline-flex items-center gap-2 text-sm text-slate-800">
+        <input type="checkbox" name="fijado" value="1" class="rounded border-slate-300"
+               @checked((bool) old('fijado', $aviso->fijado ?? false))>
+        <span>Fijar este aviso al inicio del listado</span>
+    </label>
 </div>
 
 @if (! $yaPublicado)

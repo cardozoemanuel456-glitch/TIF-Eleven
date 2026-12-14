@@ -47,6 +47,9 @@
                                         <span class="truncate text-sm font-medium text-slate-900 group-hover:text-[#1F4E8C] group-hover:underline">
                                             {{ $aviso->titulo }}
                                         </span>
+                                        @if ($aviso->fijado)
+                                            <span class="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Fijado</span>
+                                        @endif
                                         @if (! $leido)
                                             <span class="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Nuevo</span>
                                         @endif

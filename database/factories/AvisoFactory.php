@@ -21,6 +21,7 @@ class AvisoFactory extends Factory
             'autor_id' => User::factory()->conRol(Rol::Administrador),
             'anio_cursada' => null,
             'evento_id' => null,
+            'fijado' => false,
             'titulo' => fake()->sentence(5),
             'contenido' => fake()->paragraphs(2, true),
             'publicado_en' => now(),
@@ -48,5 +49,10 @@ class AvisoFactory extends Factory
     public function paraAnio(AnioCursada $anio): static
     {
         return $this->state(fn (): array => ['anio_cursada' => $anio]);
+    }
+
+    public function fijado(): static
+    {
+        return $this->state(fn (): array => ['fijado' => true]);
     }
 }

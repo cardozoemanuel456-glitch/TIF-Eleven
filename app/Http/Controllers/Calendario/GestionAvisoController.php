@@ -37,6 +37,7 @@ class GestionAvisoController extends Controller
                     ->where('titulo', 'like', $like)
                     ->orWhere('contenido', 'like', $like));
             })
+            ->orderByDesc('fijado')
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate(10)
@@ -120,6 +121,19 @@ class GestionAvisoController extends Controller
 
         return redirect()->route('gestion.avisos.index')
             ->with('estado', 'El aviso se publicó y se notificó a los destinatarios.');
+    }
+
+    public function alternarFijado(Request $request, Aviso $aviso): RedirectResponse
+    {
+        Gate::authorize('update', $aviso);
+
+        $avisoActualizado = $this->servicio->alternarFijado($aviso, $request->user());
+
+        $mensaje = $avisoActualizado->fijado
+            ? 'El aviso quedó fijado al inicio del listado.'
+            : 'Se quitó la fijación del aviso.';
+
+        return back()->with('estado', $mensaje);
     }
 
     public function destroy(Request $request, Aviso $aviso): RedirectResponse

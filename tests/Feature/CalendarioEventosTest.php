@@ -332,4 +332,73 @@ class CalendarioEventosTest extends TestCase
             ->assertSee('Nuevo aviso')
             ->assertDontSee('Nuevo evento');
     }
+
+    public function test_calendario_activa_indicador_hover_de_creacion_solo_para_preceptoria_y_admin(): void
+    {
+        foreach ([Rol::Preceptor, Rol::Administrador] as $rolAutorizado) {
+            $actor = User::factory()->conRol($rolAutorizado)->create();
+
+            $this->actingAs($actor)
+                ->get('/calendario')
+                ->assertOk()
+                ->assertSee('id="calendario-eleven" class="min-h-[520px] fc-puede-crear"', false);
+        }
+
+        foreach ([
+            User::factory()->alumno(AnioCursada::Primero)->create(),
+            User::factory()->conRol(Rol::Profesor)->create(),
+        ] as $soloLectura) {
+            $this->actingAs($soloLectura)
+                ->get('/calendario')
+                ->assertOk()
+                ->assertSee('id="calendario-eleven" class="min-h-[520px]"', false);
+        }
+    }
+
+    public function test_calendario_incluye_filtros_en_vivo_con_refetch_events_y_responde_proximos_en_json(): void
+    {
+        $profesor = User::factory()->conRol(Rol::Profesor)->create();
+        $alumnoPrimero = User::factory()->alumno(AnioCursada::Primero)->create();
+
+        Evento::factory()->paraAnio(AnioCursada::Primero)->parcial()->create([
+            'titulo' => 'Parcial Filtrado Primero',
+            'fecha_inicio' => today()->addDays(2)->toDateString(),
+            'fecha_fin' => today()->addDays(2)->toDateString(),
+        ]);
+        Evento::factory()->paraAnio(AnioCursada::Segundo)->parcial()->create([
+            'titulo' => 'Parcial Filtrado Segundo',
+            'fecha_inicio' => today()->addDays(3)->toDateString(),
+            'fecha_fin' => today()->addDays(3)->toDateString(),
+        ]);
+        Evento::factory()->create([
+            'titulo' => 'Feriado Filtrado',
+            'tipo' => TipoEvento::Feriado,
+            'fecha_inicio' => today()->addDays(4)->toDateString(),
+            'fecha_fin' => today()->addDays(4)->toDateString(),
+        ]);
+
+        $this->actingAs($profesor)
+            ->get('/calendario')
+            ->assertOk()
+            ->assertSee('calendario.refetchEvents()', false);
+
+        // El personal puede filtrar en vivo por año=1 y tipo=parcial.
+        $respProfesor = $this->actingAs($profesor)
+            ->getJson('/calendario?anio=1&tipo=parcial')
+            ->assertOk()
+            ->json('proximos');
+
+        $this->assertCount(1, $respProfesor);
+        $this->assertSame('Parcial Filtrado Primero', $respProfesor[0]['titulo']);
+
+        // Un alumno de 1.° año no puede ver eventos de 2.° año aunque envíe anio=2 en la URL.
+        $respAlumno = $this->actingAs($alumnoPrimero)
+            ->getJson('/calendario?anio=2&tipo=parcial')
+            ->assertOk()
+            ->json('proximos');
+
+        $titulosAlumno = array_column($respAlumno, 'titulo');
+        $this->assertContains('Parcial Filtrado Primero', $titulosAlumno);
+        $this->assertNotContains('Parcial Filtrado Segundo', $titulosAlumno);
+    }
 }

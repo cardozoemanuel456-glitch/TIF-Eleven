@@ -355,4 +355,121 @@ class AvisosNotificacionesTest extends TestCase
             ->assertDontSee('Aviso Inicio Segundo')
             ->assertSee('Evento Inicio Primero');
     }
+
+    public function test_buscador_filtro_sin_leer_y_marcar_todos_como_leidos_en_avisos(): void
+    {
+        $alumnoPrimero = User::factory()->alumno(AnioCursada::Primero)->create();
+
+        $leido = Aviso::factory()->create([
+            'titulo' => 'Reglamento académico vigente',
+            'contenido' => 'Normativa general de cursada.',
+            'anio_cursada' => null,
+            'publicado_en' => now()->subHours(3),
+        ]);
+        $pendiente = Aviso::factory()->paraAnio(AnioCursada::Primero)->create([
+            'titulo' => 'Cambio de laboratorio miércoles',
+            'contenido' => 'Nos trasladamos al aula 4.',
+            'publicado_en' => now()->subHour(),
+        ]);
+        $otroAnio = Aviso::factory()->paraAnio(AnioCursada::Segundo)->create([
+            'titulo' => 'Cambio de laboratorio segundo año',
+            'contenido' => 'Exclusivo de segundo.',
+            'publicado_en' => now()->subMinutes(10),
+        ]);
+
+        // Abrir el primero lo marca como leído.
+        $this->actingAs($alumnoPrimero)->get("/avisos/{$leido->id}")->assertOk();
+
+        // Buscador por palabra clave respeta visibilidad por año.
+        $this->actingAs($alumnoPrimero)
+            ->get('/avisos?q=laboratorio')
+            ->assertOk()
+            ->assertSee($pendiente->titulo)
+            ->assertDontSee($leido->titulo)
+            ->assertDontSee($otroAnio->titulo);
+
+        // Filtro «Solo sin leer» excluye el ya leído.
+        $this->actingAs($alumnoPrimero)
+            ->get('/avisos?sin_leer=1')
+            ->assertOk()
+            ->assertSee($pendiente->titulo)
+            ->assertDontSee($leido->titulo);
+
+        // Marcar todos como leídos marca únicamente los visibles.
+        $this->actingAs($alumnoPrimero)
+            ->post('/avisos/leer-todos')
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('aviso_lecturas', [
+            'aviso_id' => $pendiente->id,
+            'user_id' => $alumnoPrimero->id,
+        ]);
+        $this->assertDatabaseMissing('aviso_lecturas', [
+            'aviso_id' => $otroAnio->id,
+            'user_id' => $alumnoPrimero->id,
+        ]);
+
+        $this->actingAs($alumnoPrimero)
+            ->get('/avisos?sin_leer=1')
+            ->assertOk()
+            ->assertDontSee($pendiente->titulo)
+            ->assertDontSee('Marcar todos como leídos');
+    }
+
+    public function test_formulario_de_avisos_muestra_contadores_de_caracteres_en_vivo(): void
+    {
+        $admin = User::factory()->conRol(Rol::Administrador)->create();
+
+        $this->actingAs($admin)
+            ->get('/gestion/avisos/crear')
+            ->assertOk()
+            ->assertSee('largoTitulo', false)
+            ->assertSee('/ 150', false)
+            ->assertSee('largoContenido', false)
+            ->assertSee('/ 5000', false);
+    }
+
+    public function test_avisos_fijados_aparecen_primero_y_solo_personal_autorizado_puede_fijarlos(): void
+    {
+        $admin = User::factory()->conRol(Rol::Administrador)->create();
+        $alumno = User::factory()->alumno(AnioCursada::Primero)->create();
+        $profesor = User::factory()->conRol(Rol::Profesor)->create();
+
+        $antiguoFijado = Aviso::factory()->fijado()->create([
+            'titulo' => 'Aviso Fijado Mesas Finales',
+            'publicado_en' => now()->subDays(5),
+        ]);
+        $recienteComun = Aviso::factory()->create([
+            'titulo' => 'Aviso Reciente Normal',
+            'publicado_en' => now(),
+        ]);
+
+        // Alumnos y profesores no pueden fijar/desfijar avisos.
+        $this->actingAs($alumno)->post("/gestion/avisos/{$recienteComun->id}/fijar")->assertForbidden();
+        $this->actingAs($profesor)->post("/gestion/avisos/{$recienteComun->id}/fijar")->assertForbidden();
+
+        // El aviso fijado aparece antes que el más reciente en /avisos y en /inicio.
+        $this->actingAs($alumno)
+            ->get('/avisos')
+            ->assertOk()
+            ->assertSeeInOrder([$antiguoFijado->titulo, $recienteComun->titulo])
+            ->assertSee('Fijado');
+
+        $this->actingAs($alumno)
+            ->get('/inicio')
+            ->assertOk()
+            ->assertSeeInOrder([$antiguoFijado->titulo, $recienteComun->titulo]);
+
+        // Desfijar desde gestión actualiza el estado y revierte el orden cronológico.
+        $this->actingAs($admin)
+            ->post("/gestion/avisos/{$antiguoFijado->id}/fijar")
+            ->assertRedirect();
+
+        $this->assertFalse($antiguoFijado->fresh()->fijado);
+
+        $this->actingAs($alumno)
+            ->get('/avisos')
+            ->assertOk()
+            ->assertSeeInOrder([$recienteComun->titulo, $antiguoFijado->titulo]);
+    }
 }

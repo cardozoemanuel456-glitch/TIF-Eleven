@@ -14,7 +14,7 @@ use Throwable;
 
 class CalendarioController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|JsonResponse
     {
         Gate::authorize('viewAny', Evento::class);
 
@@ -31,6 +31,23 @@ class CalendarioController extends Controller
             ->proximos()
             ->limit(8)
             ->get();
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'proximos' => $proximosEventos->map(fn (Evento $ev): array => [
+                    'titulo' => $ev->titulo,
+                    'tipo_etiqueta' => $ev->tipo->etiqueta(),
+                    'clases_badge' => $ev->tipo->clasesBadge(),
+                    'color' => $ev->tipo->color(),
+                    'destinatario' => $ev->etiquetaDestinatario(),
+                    'descripcion' => $ev->descripcion ?? '',
+                    'rango_fechas' => $ev->rangoFechasTexto(),
+                    'puede_gestionar' => $puedeGestionar,
+                    'url_editar' => $puedeGestionar ? route('gestion.eventos.edit', $ev) : null,
+                    'url_eliminar' => $puedeGestionar ? route('gestion.eventos.destroy', $ev) : null,
+                ])->values(),
+            ]);
+        }
 
         return view('calendario.index', [
             'usuario' => $usuario,

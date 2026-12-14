@@ -28,6 +28,7 @@ class UpdateAvisoRequest extends StoreAvisoRequest
                 'contenido' => ['required', 'string', 'max:5000'],
                 'anio_cursada' => ['nullable', 'integer', Rule::in(AnioCursada::valores())],
                 'evento_id' => ['nullable', 'integer', Rule::exists('eventos', 'id')],
+                'fijado' => ['sometimes', 'boolean'],
             ];
         }
 

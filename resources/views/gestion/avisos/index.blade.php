@@ -61,9 +61,14 @@
                 @forelse ($avisos as $aviso)
                     <tr>
                         <td class="px-4 py-3">
-                            <a href="{{ route('avisos.show', $aviso) }}" class="font-medium text-slate-900 hover:text-[#1F4E8C] hover:underline">
-                                {{ $aviso->titulo }}
-                            </a>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <a href="{{ route('avisos.show', $aviso) }}" class="font-medium text-slate-900 hover:text-[#1F4E8C] hover:underline">
+                                    {{ $aviso->titulo }}
+                                </a>
+                                @if ($aviso->fijado)
+                                    <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Fijado</span>
+                                @endif
+                            </div>
                             <p class="mt-0.5 line-clamp-1 text-xs text-slate-500">{{ $aviso->extracto(100) }}</p>
                         </td>
                         <td class="px-4 py-3 text-slate-700">{{ $aviso->etiquetaDestinatario() }}</td>
@@ -92,6 +97,12 @@
                                         <button type="submit" class="font-medium text-green-700 underline">Publicar</button>
                                     </form>
                                 @endif
+                                <form method="POST" action="{{ route('gestion.avisos.fijar', $aviso) }}">
+                                    @csrf
+                                    <button type="submit" class="text-amber-700 underline">
+                                        {{ $aviso->fijado ? 'Desfijar' : 'Fijar' }}
+                                    </button>
+                                </form>
                                 <a href="{{ route('gestion.avisos.edit', $aviso) }}" class="text-[#1F4E8C] underline">Editar</a>
                                 <form method="POST" action="{{ route('gestion.avisos.destroy', $aviso) }}"
                                       onsubmit="return confirm('¿Eliminar este aviso institucional?')">
