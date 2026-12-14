@@ -267,6 +267,37 @@ class CalendarioAvisosService
         }
     }
 
+    public function marcarTodosLosAvisosComoLeidos(User $usuario): int
+    {
+        $pendientesIds = Aviso::query()
+            ->publicados()
+            ->visiblesPara($usuario)
+            ->whereDoesntHave('lecturas', fn ($q) => $q->where('user_id', $usuario->id))
+            ->pluck('id');
+
+        if ($pendientesIds->isEmpty()) {
+            return 0;
+        }
+
+        $ahora = now();
+        foreach ($pendientesIds as $avisoId) {
+            AvisoLectura::firstOrCreate(
+                ['aviso_id' => $avisoId, 'user_id' => $usuario->id],
+                ['leido_en' => $ahora],
+            );
+        }
+
+        $noLeidas = $usuario->unreadNotifications()
+            ->get()
+            ->filter(fn (DatabaseNotification $n): bool => in_array($n->data['aviso_id'] ?? null, $pendientesIds->all(), true));
+
+        if ($noLeidas->isNotEmpty()) {
+            $noLeidas->markAsRead();
+        }
+
+        return $pendientesIds->count();
+    }
+
     /**
      * @param  Collection<int, DatabaseNotification>  $notificaciones
      */

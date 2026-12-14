@@ -32,6 +32,7 @@ Route::middleware(['auth', 'activo', 'cambio.password'])->group(function () {
 
     // Avisos institucionales publicados (M2-06 a M2-08, HU 15)
     Route::get('/avisos', [AvisoController::class, 'index'])->name('avisos.index');
+    Route::post('/avisos/leer-todos', [AvisoController::class, 'marcarTodosComoLeidos'])->name('avisos.leer-todos');
     Route::get('/avisos/{aviso}', [AvisoController::class, 'show'])->name('avisos.show');
 
     // Notificaciones en la aplicación y preferencias de correo (M2-09 a M2-11)
