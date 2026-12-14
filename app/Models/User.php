@@ -48,6 +48,7 @@ class User extends Authenticatable implements MustVerifyEmailContract
             'anio_cursada' => AnioCursada::class,
             'debe_cambiar_password' => 'boolean',
             'notificar_email' => 'boolean',
+            'colores_eventos' => 'array',
             'aprobado_en' => 'datetime',
             'anonimizado_en' => 'datetime',
         ];

@@ -2,12 +2,13 @@
 
 namespace App\Enums;
 
-use Illuminate\Support\Facades\Cache;
+use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Tipos de evento del calendario académico (M2-01 y M2-03).
  * Cada tipo define su color por defecto (leyenda establecida) y admite
- * personalización desde el apartado de Configuración.
+ * personalización por usuario desde el apartado de Configuración.
  */
 enum TipoEvento: string
 {
@@ -18,8 +19,6 @@ enum TipoEvento: string
     case Parcial = 'parcial';
     case MesaExamen = 'mesa_examen';
     case Otro = 'otro';
-
-    public const CACHE_KEY_COLORES = 'eleven.colores_eventos';
 
     public function etiqueta(): string
     {
@@ -47,11 +46,15 @@ enum TipoEvento: string
         };
     }
 
-    public function color(): string
+    /**
+     * Color del tipo para el usuario dado, o para quien tiene la sesión si no se indica.
+     * Sin color elegido, o con uno inválido, se usa el de la leyenda establecida.
+     */
+    public function color(?User $usuario = null): string
     {
-        $personalizados = Cache::get(self::CACHE_KEY_COLORES, []);
+        $personalizados = self::coloresDe($usuario);
 
-        if (is_array($personalizados) && isset($personalizados[$this->value])) {
+        if (isset($personalizados[$this->value])) {
             $candidato = (string) $personalizados[$this->value];
             if (preg_match('/^#[0-9A-Fa-f]{6}$/', $candidato) === 1) {
                 return strtoupper($candidato);
@@ -61,11 +64,20 @@ enum TipoEvento: string
         return $this->colorPorDefecto();
     }
 
-    public static function usaColoresPersonalizados(): bool
+    public static function usaColoresPersonalizados(?User $usuario = null): bool
     {
-        $personalizados = Cache::get(self::CACHE_KEY_COLORES, []);
+        return self::coloresDe($usuario) !== [];
+    }
 
-        return is_array($personalizados) && $personalizados !== [];
+    /**
+     * @return array<string, mixed>
+     */
+    private static function coloresDe(?User $usuario): array
+    {
+        $usuario ??= Auth::user();
+        $personalizados = $usuario?->colores_eventos;
+
+        return is_array($personalizados) ? $personalizados : [];
     }
 
     public function clasesBadge(): string

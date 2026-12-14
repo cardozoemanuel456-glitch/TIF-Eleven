@@ -266,7 +266,7 @@ class CalendarioEventosTest extends TestCase
             ->put('/configuracion/colores-eventos', ['colores' => $nuevosColores])
             ->assertRedirect(route('configuracion.index'));
 
-        $this->assertSame('#112233', TipoEvento::Parcial->color());
+        $this->assertSame('#112233', TipoEvento::Parcial->color($admin->fresh()));
 
         $eventosJson = $this->actingAs($admin)
             ->getJson('/calendario/eventos?start=2026-11-01&end=2026-11-30')
@@ -279,7 +279,35 @@ class CalendarioEventosTest extends TestCase
             ->delete('/configuracion/colores-eventos')
             ->assertRedirect(route('configuracion.index'));
 
-        $this->assertSame(TipoEvento::Parcial->colorPorDefecto(), TipoEvento::Parcial->color());
+        $this->assertSame(TipoEvento::Parcial->colorPorDefecto(), TipoEvento::Parcial->color($admin->fresh()));
+    }
+
+    public function test_los_colores_de_eventos_son_de_cada_usuario(): void
+    {
+        $admin = User::factory()->conRol(Rol::Administrador)->create();
+        $preceptor = User::factory()->conRol(Rol::Preceptor)->create();
+
+        Evento::factory()->parcial()->create([
+            'fecha_inicio' => '2026-11-12',
+            'fecha_fin' => '2026-11-12',
+        ]);
+
+        $colores = [];
+        foreach (TipoEvento::cases() as $tipo) {
+            $colores[$tipo->value] = $tipo === TipoEvento::Parcial ? '#112233' : $tipo->colorPorDefecto();
+        }
+
+        $this->actingAs($admin)->put('/configuracion/colores-eventos', ['colores' => $colores])->assertRedirect();
+
+        $propio = $this->actingAs($admin)->getJson('/calendario/eventos?start=2026-11-01&end=2026-11-30')->json();
+        $ajeno = $this->actingAs($preceptor)->getJson('/calendario/eventos?start=2026-11-01&end=2026-11-30')->json();
+
+        $this->assertSame('#112233', $propio[0]['backgroundColor']);
+        $this->assertSame(TipoEvento::Parcial->colorPorDefecto(), $ajeno[0]['backgroundColor']);
+        $this->assertNull($preceptor->fresh()->colores_eventos);
+
+        $this->actingAs($preceptor)->delete('/configuracion/colores-eventos')->assertRedirect();
+        $this->assertSame('#112233', TipoEvento::Parcial->color($admin->fresh()));
     }
 
     public function test_botones_de_nuevo_evento_y_nuevo_aviso_solo_aparecen_en_sus_vistas_respectivas(): void

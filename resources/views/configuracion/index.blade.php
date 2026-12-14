@@ -38,7 +38,7 @@
                 <div>
                     <h2 class="text-base font-semibold text-slate-900">Personalización de colores de eventos</h2>
                     <p class="mt-1 text-sm text-slate-600">
-                        Elegí colores personalizados para distinguir cada tipo de evento en el calendario si preferís no usar la leyenda establecida por defecto.
+                        Elegí tus colores para distinguir cada tipo de evento en el calendario. Solo cambian para tu cuenta; el resto de los usuarios sigue viendo los suyos.
                     </p>
                 </div>
                 <span class="rounded-full px-3 py-1 text-xs font-medium {{ $usaColoresPersonalizados ? 'bg-blue-100 text-[#1F4E8C]' : 'bg-slate-100 text-slate-700' }}">
@@ -62,7 +62,7 @@
                             <input id="color-{{ $tipo->value }}"
                                    type="color"
                                    name="colores[{{ $tipo->value }}]"
-                                   value="{{ old('colores.'.$tipo->value, $tipo->color()) }}"
+                                   value="{{ old('colores.'.$tipo->value, $tipo->color($usuario)) }}"
                                    class="h-9 w-12 cursor-pointer rounded border border-slate-300 bg-white p-0.5">
                         </div>
                     @endforeach
