@@ -13,7 +13,7 @@
     @endphp
 
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-3">
             <h1 class="text-2xl font-semibold">{{ $alumno->nombreCompleto() }}</h1>
             <span class="rounded-full px-2 py-0.5 text-xs font-medium {{ $color }}">{{ $alumno->estado->etiqueta() }}</span>
         </div>
@@ -23,10 +23,10 @@
     <div class="grid max-w-4xl gap-4 md:grid-cols-2">
         <section class="rounded-xl border border-slate-200 bg-white p-5">
             <h2 class="mb-3 font-semibold">Datos</h2>
-            <dl class="grid grid-cols-[8rem_1fr] gap-y-2 text-sm">
+            <dl class="grid grid-cols-1 gap-y-2 text-sm sm:grid-cols-[8rem_1fr]">
                 <dt class="{{ $etiqueta }}">DNI</dt><dd>{{ $alumno->dni ?? '—' }}</dd>
                 <dt class="{{ $etiqueta }}">Correo</dt>
-                <dd>
+                <dd class="min-w-0 break-words">
                     {{ $alumno->email ?? '—' }}
                     @if ($alumno->email && ! $alumno->email_verified_at)
                         <span class="text-xs text-amber-700">(sin verificar)</span>
@@ -86,7 +86,7 @@
                     <form method="POST" action="{{ route('alumnos.aula', ['alumno' => $alumno]) }}" class="flex flex-wrap items-center gap-2">
                         @csrf
                         @method('PUT')
-                        <select name="anio_cursada" class="rounded-md border border-slate-300 bg-white px-3 py-2">
+                        <select name="anio_cursada" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 sm:w-auto">
                             @foreach ($anios as $a)
                                 <option value="{{ $a->value }}" @selected($alumno->anio_cursada === $a)>{{ $a->etiqueta() }}</option>
                             @endforeach
@@ -109,7 +109,7 @@
                     @csrf
                     @method('DELETE')
                     <input type="text" name="confirmacion" placeholder="Escribí ELIMINAR" autocomplete="off"
-                           class="rounded-md border border-red-300 bg-white px-3 py-2 text-sm">
+                           class="w-full rounded-md border border-red-300 bg-white px-3 py-2 text-sm sm:w-auto">
                     <button type="submit" class="rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800">Eliminar perfil</button>
                 </form>
                 @error('confirmacion') <p class="mt-2 text-sm text-red-800">{{ $message }}</p> @enderror

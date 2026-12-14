@@ -65,6 +65,10 @@
             display: none !important;
         }
 
+        body {
+            overflow-x: clip;
+        }
+
         /* Barra lateral: en escritorio se puede minimizar y quedan solo los íconos. */
         @media (min-width: 768px) {
             .barra-lateral {
@@ -149,10 +153,6 @@
         }
 
         @supports not (view-transition-name: none) {
-            body {
-                overflow-x: clip;
-            }
-
             .contenido-seccion {
                 animation: seccion-entrada 280ms cubic-bezier(0, 0, 0.2, 1) both;
             }
@@ -216,16 +216,32 @@
         $campanaUltimas = $campanaUltimas ?? collect();
     @endphp
     <div class="flex min-h-screen flex-col md:flex-row">
-        <nav id="barra-lateral" class="barra-lateral flex flex-col justify-between overflow-hidden whitespace-nowrap bg-[#12263F] p-4 md:w-60 md:flex-none">
+        <nav id="barra-lateral" x-data="{ menuAbierto: false }"
+            class="barra-lateral flex flex-col justify-between overflow-hidden bg-[#12263F] p-3 sm:p-4 md:w-60 md:flex-none md:whitespace-nowrap">
             <div>
-                <div class="barra-logo px-3 pb-6">
+                <div class="barra-logo flex items-center justify-between gap-2 px-2 md:block md:px-3 md:pb-6">
                     <a href="{{ route('inicio') }}" class="flex items-center gap-3 text-2xl font-semibold text-white">
                         <img src="{{ asset('images/logo-eleven-blanco.png') }}" alt="" class="h-9 w-9 shrink-0">
                         <span class="barra-texto">Eleven</span>
                     </a>
+                    <button type="button" @click="menuAbierto = !menuAbierto"
+                        aria-controls="menu-navegacion-movil"
+                        :aria-expanded="menuAbierto.toString()"
+                        aria-label="Abrir menú de navegación"
+                        class="inline-flex items-center justify-center rounded-lg border border-white/15 p-2 text-slate-200 transition hover:bg-white/10 hover:text-white md:hidden">
+                        <svg x-show="!menuAbierto" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8"
+                            stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                        </svg>
+                        <svg x-cloak x-show="menuAbierto" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8"
+                            stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                        </svg>
+                    </button>
                 </div>
 
-                <div class="flex flex-wrap gap-1 md:flex-col">
+                <div id="menu-navegacion-movil"
+                    :class="menuAbierto ? 'mt-3 flex flex-col gap-1 md:mt-0' : 'hidden md:flex md:flex-col md:gap-1'">
                     <a href="{{ route('inicio') }}"
                         class="{{ request()->routeIs('inicio') ? $activo : $enlace }}">@include('partials.icono', ['nombre' => 'inicio'])<span class="barra-texto">Inicio</span></a>
 
@@ -289,7 +305,7 @@
                 </div>
             </div>
 
-            <div class="mt-6 border-t border-white/10 pt-4">
+            <div :class="menuAbierto ? 'mt-4 border-t border-white/10 pt-3 md:mt-6 md:pt-4' : 'hidden md:mt-6 md:block md:border-t md:border-white/10 md:pt-4'">
                 <div class="barra-texto px-3 text-xs text-slate-300">
                     <span class="block truncate font-medium text-white">{{ $usuarioActual->nombreCompleto() }}</span>
                     <span class="block truncate">
@@ -315,9 +331,9 @@
 
         <div class="flex min-w-0 flex-1 flex-col">
             {{-- Barra superior: campana de notificaciones + engranaje de configuración en la esquina --}}
-            <header class="flex items-center justify-end gap-3 border-b border-slate-200 bg-white px-6 py-3 md:px-10">
+            <header class="relative flex items-center justify-end gap-3 border-b border-slate-200 bg-white px-4 py-2.5 sm:px-6 sm:py-3 md:px-10">
                 @if (Route::has('notificaciones.index'))
-                    <div x-data="{ abierto: false }" class="relative">
+                    <div x-data="{ abierto: false }" class="sm:relative">
                         <button type="button" @click="abierto = !abierto" @keydown.escape.window="abierto = false"
                             aria-label="Notificaciones"
                             class="relative inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium transition {{ $campanaNoLeidas > 0 ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50' }}">
@@ -328,7 +344,7 @@
                             </svg>
                             @if ($campanaNoLeidas > 0)
                                 <span class="text-xs font-semibold">
-                                    Notificaciones · {{ $campanaNoLeidas }} {{ $campanaNoLeidas === 1 ? 'nueva' : 'nuevas' }}
+                                    <span class="hidden sm:inline">Notificaciones · </span>{{ $campanaNoLeidas }}<span class="hidden sm:inline"> {{ $campanaNoLeidas === 1 ? 'nueva' : 'nuevas' }}</span>
                                 </span>
                             @else
                                 <span class="hidden sm:inline text-xs">Notificaciones</span>
@@ -339,7 +355,7 @@
                             x-transition:enter="desplegable-entrar" x-transition:enter-start="desplegable-oculto"
                             x-transition:enter-end="desplegable-visible" x-transition:leave="desplegable-salir"
                             x-transition:leave-start="desplegable-visible" x-transition:leave-end="desplegable-oculto"
-                            class="absolute right-0 z-50 mt-2 w-80 origin-top-right sm:w-96 rounded-xl border border-slate-200 bg-white shadow-lg">
+                            class="absolute left-3 right-3 top-full z-50 mt-2 origin-top rounded-xl border border-slate-200 bg-white shadow-lg sm:left-auto sm:right-0 sm:w-96 sm:origin-top-right">
                             <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
                                 <span class="text-sm font-semibold text-slate-900">
                                     Notificaciones
@@ -429,7 +445,7 @@
                         x-transition:enter="desplegable-entrar" x-transition:enter-start="desplegable-oculto"
                         x-transition:enter-end="desplegable-visible" x-transition:leave="desplegable-salir"
                         x-transition:leave-start="desplegable-visible" x-transition:leave-end="desplegable-oculto"
-                        class="absolute right-0 z-50 mt-2 w-64 origin-top-right rounded-xl border border-slate-200 bg-white py-2 shadow-lg">
+                        class="absolute right-0 z-50 mt-2 w-64 max-w-[calc(100vw-1.5rem)] origin-top-right rounded-xl border border-slate-200 bg-white py-2 shadow-lg">
                         <div class="border-b border-slate-100 px-4 py-2.5">
                             <p class="truncate text-sm font-semibold text-slate-900">
                                 {{ $usuarioActual->nombreCompleto() }}</p>
@@ -475,7 +491,7 @@
                 </div>
             </header>
 
-            <main class="contenido-seccion min-w-0 flex-1 p-6 md:p-10">
+            <main class="contenido-seccion min-w-0 flex-1 p-4 sm:p-6 md:p-10">
                 @if (session('estado'))
                     <div class="mb-4 rounded-md border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-900">
                         {{ session('estado') }}

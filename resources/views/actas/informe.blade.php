@@ -48,7 +48,7 @@
         <div class="mt-4 max-w-4xl rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">{{ $aviso }}</div>
     @endforeach
 
-    <section class="mt-4 grid max-w-4xl gap-3 sm:grid-cols-3 lg:grid-cols-6">
+    <section class="mt-4 grid max-w-4xl grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         @foreach ([
             ['Notas cargadas', $informe['notas_cargadas'] ?? 0],
             ['Sin cambios', $informe['sin_cambios'] ?? 0],

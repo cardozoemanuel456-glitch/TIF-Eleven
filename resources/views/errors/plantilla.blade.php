@@ -6,8 +6,8 @@
     <title>@yield('titulo') · Eleven</title>
     @include('partials.tema-head')
 </head>
-<body class="flex min-h-screen items-center justify-center bg-slate-100 p-6 text-slate-900 antialiased">
-<main class="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
+<body class="flex min-h-screen items-center justify-center bg-slate-100 p-4 text-slate-900 antialiased sm:p-6">
+<main class="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
     <p class="text-sm font-medium text-slate-600">Error @yield('codigo')</p>
     <h1 class="mt-1 text-2xl font-semibold text-[#12263F]">@yield('titulo')</h1>
     <p class="mt-3 text-sm text-slate-700">@yield('mensaje')</p>

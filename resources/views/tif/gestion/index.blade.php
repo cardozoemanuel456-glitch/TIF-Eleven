@@ -22,14 +22,14 @@
 
     <form method="GET" action="{{ route('tif.gestion.index') }}" class="mb-4 flex flex-wrap gap-2">
         <input type="search" name="q" value="{{ $q }}" placeholder="Buscar por título o palabras clave"
-               class="w-full max-w-xs rounded-md border border-slate-300 px-3 py-2 text-sm">
-        <select name="estado" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+               class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm sm:max-w-xs">
+        <select name="estado" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm sm:w-auto">
             <option value="">Todos los estados</option>
             @foreach ($estados as $e)
                 <option value="{{ $e->value }}" @selected($estado === $e->value)>{{ $e->etiqueta() }}</option>
             @endforeach
         </select>
-        <button type="submit" class="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm hover:bg-slate-50">Filtrar</button>
+        <button type="submit" class="w-full rounded-md border border-slate-300 bg-white px-4 py-2 text-sm hover:bg-slate-50 sm:w-auto">Filtrar</button>
         @if ($q !== '' || $estado !== '')
             <a href="{{ route('tif.gestion.index') }}" class="self-center text-sm text-[#1F4E8C] underline">Quitar filtros</a>
         @endif

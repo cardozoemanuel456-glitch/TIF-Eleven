@@ -46,8 +46,8 @@
     </div>
 
     <form method="GET" action="{{ route('avisos.index') }}"
-          class="mb-5 flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div class="min-w-[220px] flex-1">
+          class="mb-5 flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-4">
+        <div class="w-full sm:min-w-[220px] sm:flex-1">
             <label for="q" class="block text-xs font-medium text-slate-600">Buscar</label>
             <input id="q" type="search" name="q" value="{{ $q }}"
                    placeholder="Buscar por título o contenido..."
@@ -55,9 +55,9 @@
         </div>
 
         @if ($usuario->esPersonal())
-            <div>
+            <div class="w-full sm:w-auto">
                 <label for="anio" class="block text-xs font-medium text-slate-600">Destinatario</label>
-                <select id="anio" name="anio" class="mt-1 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm">
+                <select id="anio" name="anio" class="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm sm:w-auto">
                     <option value="" @selected($filtroAnio === '')>Todos los destinatarios</option>
                     <option value="general" @selected($filtroAnio === 'general')>Solo generales</option>
                     @foreach (\App\Enums\AnioCursada::cases() as $anioCaso)
@@ -74,8 +74,8 @@
             <span>Solo sin leer</span>
         </label>
 
-        <div class="flex items-center gap-2">
-            <button type="submit" class="rounded-md bg-[#1F4E8C] px-4 py-1.5 text-sm font-medium text-white hover:bg-[#12263F]">
+        <div class="flex w-full items-center gap-2 sm:w-auto">
+            <button type="submit" class="w-full rounded-md bg-[#1F4E8C] px-4 py-1.5 text-sm font-medium text-white hover:bg-[#12263F] sm:w-auto">
                 Filtrar
             </button>
             @if ($q !== '' || $soloSinLeer || $filtroAnio !== '')
@@ -125,7 +125,7 @@
 
                 <p class="mt-1.5 text-sm text-slate-600">{{ $aviso->extracto(240) }}</p>
 
-                <div class="mt-3 flex items-center justify-between text-xs text-slate-500">
+                <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                     <span>Por {{ $aviso->autor?->nombreCompleto() ?? 'Equipo de Eleven' }}</span>
                     <a href="{{ route('avisos.show', $aviso) }}" class="font-medium text-[#1F4E8C] underline">Leer aviso completo</a>
                 </div>

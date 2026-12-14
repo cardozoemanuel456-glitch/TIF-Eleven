@@ -14,17 +14,17 @@
         {{-- 1. Tema de la interfaz --}}
         <section x-data="{ tema: window.ElevenTema ? window.ElevenTema.obtener() : 'sistema' }"
                  @eleven:tema-cambiado.window="tema = $event.detail.modo"
-                 class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-6 py-4 shadow-sm">
+                 class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-4 py-4 shadow-sm sm:px-6">
             <div>
                 <h2 class="text-base font-semibold text-slate-900">Tema de la interfaz</h2>
                 <p class="mt-0.5 text-sm text-slate-600">Elegí modo claro, oscuro o automático según el tema de tu dispositivo.</p>
             </div>
-            <div>
+            <div class="w-full sm:w-auto">
                 <label for="selector-tema-config" class="sr-only">Tema de la interfaz</label>
                 <select id="selector-tema-config"
                         x-model="tema"
                         @change="window.ElevenTema && window.ElevenTema.aplicar($event.target.value)"
-                        class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800">
+                        class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 sm:w-auto">
                     <option value="sistema">Según dispositivo</option>
                     <option value="claro">Claro</option>
                     <option value="oscuro">Oscuro</option>
@@ -33,7 +33,7 @@
         </section>
 
         {{-- 2. Personalización de colores de eventos del calendario --}}
-        <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div>
                     <h2 class="text-base font-semibold text-slate-900">Personalización de colores de eventos</h2>
@@ -52,8 +52,8 @@
 
                 <div class="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
                     @foreach ($tiposEvento as $tipo)
-                        <div class="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5">
-                            <div>
+                        <div class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+                            <div class="min-w-0">
                                 <label for="color-{{ $tipo->value }}" class="block text-sm font-medium text-slate-900">
                                     {{ $tipo->etiqueta() }}
                                 </label>
@@ -94,7 +94,7 @@
 
         {{-- 3. Preferencias de correo, cambio de contraseña y cierre de sesión --}}
         <div class="grid gap-6 md:grid-cols-2">
-            <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <section class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
                 <h2 class="text-base font-semibold text-slate-900">Notificaciones por correo</h2>
                 <p class="mt-1 text-sm text-slate-600">
                     La campana interna permanece activa siempre. Acá podés elegir si querés recibir también los avisos por email.
@@ -117,7 +117,7 @@
                 </form>
             </section>
 
-            <section class="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <section class="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
                 <div>
                     <h2 class="text-base font-semibold text-slate-900">Seguridad y sesión</h2>
                     <p class="mt-1 text-sm text-slate-600">

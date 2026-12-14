@@ -7,20 +7,20 @@
 
     <form method="GET" action="{{ route('alumnos.index') }}" class="mb-4 flex flex-wrap gap-2">
         <input type="search" name="q" value="{{ $q }}" placeholder="Buscar por nombre, apellido o DNI"
-               class="w-full max-w-xs rounded-md border border-slate-300 px-3 py-2 text-sm">
-        <select name="anio" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+               class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm sm:max-w-xs">
+        <select name="anio" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm sm:w-auto">
             <option value="">Todas las aulas</option>
             @foreach ($anios as $a)
                 <option value="{{ $a->value }}" @selected($anio === (string) $a->value)>{{ $a->etiqueta() }}</option>
             @endforeach
         </select>
-        <select name="estado" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+        <select name="estado" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm sm:w-auto">
             <option value="">Todos los estados</option>
             @foreach ($estados as $e)
                 <option value="{{ $e->value }}" @selected($estado === $e->value)>{{ $e->etiqueta() }}</option>
             @endforeach
         </select>
-        <button type="submit" class="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm hover:bg-slate-50">Filtrar</button>
+        <button type="submit" class="w-full rounded-md border border-slate-300 bg-white px-4 py-2 text-sm hover:bg-slate-50 sm:w-auto">Filtrar</button>
     </form>
 
     <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
