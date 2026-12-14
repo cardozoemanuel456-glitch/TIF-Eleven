@@ -172,9 +172,9 @@
             Filtrar
         </button>
 
-        @if ($filtroAnio !== '' || $filtroTipo !== '')
-            <a href="{{ route('calendario.index') }}" class="px-2 py-1.5 text-sm text-slate-600 underline">Limpiar</a>
-        @endif
+        <a id="btn-limpiar-filtros-calendario"
+           href="{{ route('calendario.index') }}"
+           class="px-2 py-1.5 text-sm text-slate-600 underline {{ ($filtroAnio !== '' || $filtroTipo !== '') ? '' : 'hidden' }}">Limpiar</a>
     </form>
 
     {{-- Tarjeta principal del calendario (Maqueta 12) --}}
@@ -189,40 +189,42 @@
         <aside class="flex flex-col gap-6 border-t border-slate-100 pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
             <div>
                 <h2 class="text-base font-semibold text-slate-900">Próximas fechas</h2>
-                @if ($proximosEventos->isEmpty())
-                    <p class="mt-2 text-sm text-slate-600">No hay eventos vigentes con los filtros actuales.</p>
-                @else
-                    <ul class="mt-3 space-y-3">
-                        @foreach ($proximosEventos as $ev)
-                            <li>
-                                <button type="button"
-                                        data-evento-lateral="{{ json_encode([
-                                            'titulo' => $ev->titulo,
-                                            'tipo_etiqueta' => $ev->tipo->etiqueta(),
-                                            'clases_badge' => $ev->tipo->clasesBadge(),
-                                            'color' => $ev->tipo->color(),
-                                            'destinatario' => $ev->etiquetaDestinatario(),
-                                            'descripcion' => $ev->descripcion ?? '',
-                                            'rango_fechas' => $ev->rangoFechasTexto(),
-                                            'puede_gestionar' => $puedeGestionar,
-                                            'url_editar' => $puedeGestionar ? route('gestion.eventos.edit', $ev) : null,
-                                            'url_eliminar' => $puedeGestionar ? route('gestion.eventos.destroy', $ev) : null,
-                                        ]) }}"
-                                        class="flex w-full items-start gap-3 rounded-lg p-2 text-left transition hover:bg-slate-50">
-                                    <span class="mt-1.5 h-3 w-3 shrink-0 rounded-full"
-                                          style="background-color: {{ $ev->tipo->color() }}"></span>
-                                    <div class="min-w-0 flex-1">
-                                        <p class="truncate text-sm font-medium text-slate-900">{{ $ev->titulo }}</p>
-                                        <p class="text-xs text-slate-600">
-                                            {{ $ev->tipo->etiqueta() }} · {{ $ev->rangoFechasTexto() }}
-                                        </p>
-                                        <p class="text-[11px] text-slate-500">{{ $ev->etiquetaDestinatario() }}</p>
-                                    </div>
-                                </button>
-                            </li>
-                        @endforeach
-                    </ul>
-                @endif
+                <div id="contenedor-proximos-eventos">
+                    @if ($proximosEventos->isEmpty())
+                        <p class="mt-2 text-sm text-slate-600">No hay eventos vigentes con los filtros actuales.</p>
+                    @else
+                        <ul class="mt-3 space-y-3">
+                            @foreach ($proximosEventos as $ev)
+                                <li>
+                                    <button type="button"
+                                            data-evento-lateral="{{ json_encode([
+                                                'titulo' => $ev->titulo,
+                                                'tipo_etiqueta' => $ev->tipo->etiqueta(),
+                                                'clases_badge' => $ev->tipo->clasesBadge(),
+                                                'color' => $ev->tipo->color(),
+                                                'destinatario' => $ev->etiquetaDestinatario(),
+                                                'descripcion' => $ev->descripcion ?? '',
+                                                'rango_fechas' => $ev->rangoFechasTexto(),
+                                                'puede_gestionar' => $puedeGestionar,
+                                                'url_editar' => $puedeGestionar ? route('gestion.eventos.edit', $ev) : null,
+                                                'url_eliminar' => $puedeGestionar ? route('gestion.eventos.destroy', $ev) : null,
+                                            ]) }}"
+                                            class="flex w-full items-start gap-3 rounded-lg p-2 text-left transition hover:bg-slate-50">
+                                        <span class="mt-1.5 h-3 w-3 shrink-0 rounded-full"
+                                              style="background-color: {{ $ev->tipo->color() }}"></span>
+                                        <div class="min-w-0 flex-1">
+                                            <p class="truncate text-sm font-medium text-slate-900">{{ $ev->titulo }}</p>
+                                            <p class="text-xs text-slate-600">
+                                                {{ $ev->tipo->etiqueta() }} · {{ $ev->rangoFechasTexto() }}
+                                            </p>
+                                            <p class="text-[11px] text-slate-500">{{ $ev->etiquetaDestinatario() }}</p>
+                                        </div>
+                                    </button>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </div>
             </div>
 
             <div class="border-t border-slate-100 pt-4">
@@ -302,9 +304,14 @@
             const contenedor = document.getElementById('calendario-eleven');
             const modal = document.getElementById('modal-evento');
             const endpointBase = @json(route('calendario.eventos'));
+            const urlCalendario = @json(route('calendario.index'));
             const urlCrearEvento = @json($puedeGestionar ? route('gestion.eventos.create') : null);
+            const formFiltros = document.getElementById('form-filtros-calendario');
             const selectAnio = document.getElementById('filtro-anio');
             const selectTipo = document.getElementById('filtro-tipo');
+            const btnLimpiar = document.getElementById('btn-limpiar-filtros-calendario');
+            const contenedorProximos = document.getElementById('contenedor-proximos-eventos');
+            let calendario = null;
 
             function abrirModalEvento(props) {
                 document.getElementById('modal-evento-titulo').textContent = props.titulo || '';
@@ -353,16 +360,147 @@
                 }
             });
 
-            document.querySelectorAll('[data-evento-lateral]').forEach(function (btn) {
-                btn.addEventListener('click', function () {
-                    try {
-                        abrirModalEvento(JSON.parse(btn.getAttribute('data-evento-lateral')));
-                    } catch (_) {}
+            function vincularBotonesLaterales(raiz) {
+                raiz.querySelectorAll('[data-evento-lateral]').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        try {
+                            abrirModalEvento(JSON.parse(btn.getAttribute('data-evento-lateral')));
+                        } catch (_) {}
+                    });
                 });
-            });
+            }
+
+            function renderizarProximosEventos(proximos) {
+                if (!contenedorProximos) {
+                    return;
+                }
+
+                contenedorProximos.innerHTML = '';
+
+                if (!Array.isArray(proximos) || proximos.length === 0) {
+                    const vacio = document.createElement('p');
+                    vacio.className = 'mt-2 text-sm text-slate-600';
+                    vacio.textContent = 'No hay eventos vigentes con los filtros actuales.';
+                    contenedorProximos.appendChild(vacio);
+                    return;
+                }
+
+                const lista = document.createElement('ul');
+                lista.className = 'mt-3 space-y-3';
+
+                proximos.forEach(function (ev) {
+                    const item = document.createElement('li');
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'flex w-full items-start gap-3 rounded-lg p-2 text-left transition hover:bg-slate-50';
+                    btn.addEventListener('click', function () {
+                        abrirModalEvento(ev);
+                    });
+
+                    const punto = document.createElement('span');
+                    punto.className = 'mt-1.5 h-3 w-3 shrink-0 rounded-full';
+                    punto.style.backgroundColor = ev.color || '#475569';
+
+                    const cuerpo = document.createElement('div');
+                    cuerpo.className = 'min-w-0 flex-1';
+
+                    const titulo = document.createElement('p');
+                    titulo.className = 'truncate text-sm font-medium text-slate-900';
+                    titulo.textContent = ev.titulo || '';
+
+                    const detalle = document.createElement('p');
+                    detalle.className = 'text-xs text-slate-600';
+                    detalle.textContent = (ev.tipo_etiqueta || '') + ' · ' + (ev.rango_fechas || '');
+
+                    const destino = document.createElement('p');
+                    destino.className = 'text-[11px] text-slate-500';
+                    destino.textContent = ev.destinatario || 'General';
+
+                    cuerpo.appendChild(titulo);
+                    cuerpo.appendChild(detalle);
+                    cuerpo.appendChild(destino);
+                    btn.appendChild(punto);
+                    btn.appendChild(cuerpo);
+                    item.appendChild(btn);
+                    lista.appendChild(item);
+                });
+
+                contenedorProximos.appendChild(lista);
+            }
+
+            function actualizarProximosEventos(params) {
+                if (!contenedorProximos) {
+                    return;
+                }
+
+                const qs = params.toString();
+                fetch(urlCalendario + (qs ? '?' + qs : ''), {
+                    headers: { 'Accept': 'application/json' },
+                })
+                    .then(function (resp) {
+                        if (!resp.ok) {
+                            throw new Error('Error al actualizar próximos eventos');
+                        }
+                        return resp.json();
+                    })
+                    .then(function (datos) {
+                        renderizarProximosEventos(datos.proximos);
+                    })
+                    .catch(function () {});
+            }
+
+            function aplicarFiltrosEnVivo() {
+                const params = new URLSearchParams();
+                if (selectAnio && selectAnio.value) {
+                    params.set('anio', selectAnio.value);
+                }
+                if (selectTipo && selectTipo.value) {
+                    params.set('tipo', selectTipo.value);
+                }
+
+                const qs = params.toString();
+                window.history.replaceState({}, '', urlCalendario + (qs ? '?' + qs : ''));
+
+                if (btnLimpiar) {
+                    btnLimpiar.classList.toggle('hidden', qs === '');
+                }
+
+                if (calendario) {
+                    calendario.refetchEvents();
+                }
+
+                actualizarProximosEventos(params);
+            }
+
+            vincularBotonesLaterales(document);
+
+            if (selectAnio) {
+                selectAnio.addEventListener('change', aplicarFiltrosEnVivo);
+            }
+            if (selectTipo) {
+                selectTipo.addEventListener('change', aplicarFiltrosEnVivo);
+            }
+            if (formFiltros) {
+                formFiltros.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    aplicarFiltrosEnVivo();
+                });
+            }
+            if (btnLimpiar) {
+                btnLimpiar.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    if (selectAnio) {
+                        selectAnio.value = '';
+                    }
+                    if (selectTipo) {
+                        selectTipo.value = '';
+                    }
+                    aplicarFiltrosEnVivo();
+                });
+            }
 
             if (typeof FullCalendar !== 'undefined' && contenedor) {
-                const calendario = new FullCalendar.Calendar(contenedor, {
+                calendario = new FullCalendar.Calendar(contenedor, {
                     locale: 'es',
                     initialView: window.innerWidth < 640 ? 'listMonth' : 'dayGridMonth',
                     firstDay: 1,
