@@ -50,21 +50,32 @@
 
 <div x-data="etiquetasPalabrasClave(@js(old('palabras_clave', $tif->palabras_clave)))">
     <label for="palabras_clave_nueva" class="block text-sm font-medium">Palabras clave</label>
-    <div class="mt-1 flex flex-wrap items-center gap-2 rounded-md border border-slate-300 bg-white px-2 py-2 focus-within:border-[#1F4E8C]">
-        <template x-for="(etiqueta, indice) in etiquetas" :key="etiqueta + indice">
-            <span class="inline-flex items-center gap-1 rounded-full bg-slate-200 px-3 py-1 text-sm text-slate-800">
-                <span x-text="etiqueta"></span>
+    <div data-contenedor-etiquetas
+         class="mt-1 flex flex-wrap items-center gap-2 rounded-md border border-slate-300 bg-white px-2.5 py-2 focus-within:border-[#1F4E8C] focus-within:ring-2 focus-within:ring-[#1F4E8C]/20">
+        <template x-for="(etiqueta, indice) in etiquetas" :key="etiqueta + '-' + indice">
+            <span class="inline-flex max-w-full items-center gap-1 rounded-full bg-slate-200 px-3 py-1 text-sm text-slate-800">
+                <span class="break-words" x-text="etiqueta"></span>
                 <button type="button" @click="quitar(indice)" aria-label="Quitar palabra clave"
-                        class="rounded-full px-1 text-slate-500 hover:text-slate-900">&times;</button>
+                        class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-slate-500 hover:bg-slate-300/60 hover:text-slate-900">&times;</button>
             </span>
         </template>
-        <input id="palabras_clave_nueva" type="text" x-model="nueva" maxlength="60"
-               @keydown.enter.prevent="agregar()"
-               @keydown="if ($event.key === ',') { $event.preventDefault(); agregar(); } if ($event.key === 'Backspace') { borrarUltimaSiVacia(); }"
-               class="min-w-[10rem] flex-1 border-0 p-1 text-sm focus:ring-0" placeholder="Escribí y presioná Enter">
+        <div class="flex min-w-[11rem] flex-1 items-center gap-2">
+            <input id="palabras_clave_nueva" type="text" x-ref="campoNueva" x-model="nueva" maxlength="60"
+                   data-campo-etiqueta enterkeyhint="done" autocomplete="off" autocapitalize="none"
+                   @input="procesarEntrada()"
+                   @keydown.enter.prevent="agregar(true)"
+                   @keydown="if ($event.key === ',' || $event.key === ';') { $event.preventDefault(); agregar(true); } if ($event.key === 'Backspace') { borrarUltimaSiVacia(); }"
+                   @blur="agregar(false)"
+                   class="min-w-0 flex-1 border-0 bg-transparent p-1 text-sm focus:outline-none focus:ring-0"
+                   placeholder="Ej.: gestión, web">
+            <button type="button" @mousedown.prevent @click="agregar(true)" :disabled="nueva.trim() === ''"
+                    class="shrink-0 rounded-md bg-[#1F4E8C] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#12263F] disabled:cursor-not-allowed disabled:opacity-40">
+                Agregar
+            </button>
+        </div>
     </div>
-    <input type="hidden" name="palabras_clave" :value="etiquetas.join(', ')">
-    <p class="{{ $ayuda }}">Una por una: escribí cada palabra y presioná Enter. Ayudan a encontrar el trabajo en la búsqueda.</p>
+    <input type="hidden" name="palabras_clave" x-ref="valorOculto" :value="etiquetas.join(', ')">
+    <p class="{{ $ayuda }}">Escribí cada palabra y tocá Agregar, Enter o coma (,). Ayudan a encontrar el trabajo en la búsqueda.</p>
     @error('palabras_clave') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
 </div>
 
@@ -74,14 +85,56 @@
             return {
                 etiquetas: (inicial || '').split(',').map(function (etiqueta) { return etiqueta.trim(); }).filter(function (etiqueta) { return etiqueta !== ''; }),
                 nueva: '',
-                agregar() {
-                    var valor = this.nueva.trim();
-                    var repetida = this.etiquetas.some(function (etiqueta) { return etiqueta.toLowerCase() === valor.toLowerCase(); });
+                init() {
+                    var self = this;
+                    var formulario = this.$el.closest('form');
+                    if (formulario) {
+                        formulario.addEventListener('submit', function () {
+                            self.agregar(false);
+                            if (self.$refs.valorOculto) {
+                                self.$refs.valorOculto.value = self.etiquetas.join(', ');
+                            }
+                        });
+                    }
+                },
+                agregarValor(texto) {
+                    var valor = (texto || '').trim().slice(0, 60);
+                    var repetida = this.etiquetas.some(function (etiqueta) {
+                        return etiqueta.toLowerCase() === valor.toLowerCase();
+                    });
 
                     if (valor !== '' && ! repetida) {
                         this.etiquetas.push(valor);
                     }
+                },
+                procesarEntrada() {
+                    if (/[,;\n]/.test(this.nueva)) {
+                        var partes = this.nueva.split(/[,;\n]/);
+                        this.nueva = partes.pop() || '';
+                        partes.forEach(function (parte) {
+                            this.agregarValor(parte);
+                        }, this);
+                        if (this.$refs.valorOculto) {
+                            this.$refs.valorOculto.value = this.etiquetas.join(', ');
+                        }
+                    }
+                },
+                agregar(mantenerFoco) {
+                    var self = this;
+                    if (this.nueva.trim() !== '') {
+                        this.nueva.split(/[,;\n]+/).forEach(function (parte) {
+                            self.agregarValor(parte);
+                        });
+                    }
                     this.nueva = '';
+                    if (this.$refs.valorOculto) {
+                        this.$refs.valorOculto.value = this.etiquetas.join(', ');
+                    }
+                    if (mantenerFoco && this.$refs.campoNueva) {
+                        this.$nextTick(function () {
+                            self.$refs.campoNueva.focus();
+                        });
+                    }
                 },
                 quitar(indice) {
                     this.etiquetas.splice(indice, 1);

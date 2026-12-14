@@ -142,6 +142,16 @@
         border-color: #475569 !important;
     }
 
+    html.dark [data-contenedor-etiquetas] {
+        background-color: #0f172a !important;
+        border-color: #475569 !important;
+    }
+
+    html.dark input[data-campo-etiqueta] {
+        background-color: transparent !important;
+        border-color: transparent !important;
+    }
+
     html.dark input::placeholder,
     html.dark textarea::placeholder {
         color: #64748b !important;
